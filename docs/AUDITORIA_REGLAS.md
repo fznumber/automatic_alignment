@@ -14,8 +14,8 @@ comparó el código de producción contra el enunciado y el código del reposito
 oficial en sus versiones actuales (ver §1), y contra el reto de EDMORE en su
 rama `main` más reciente.
 
-Durante la auditoría se encontraron y corrigieron **tres desviaciones reales**,
-una de ellas crítica (§5):
+Durante la auditoría se encontraron y corrigieron **cinco desviaciones
+reales**, una de ellas crítica (§5):
 
 | ID | Severidad | Desviación | Estado |
 |---|---|---|---|
@@ -144,7 +144,8 @@ harness oficial**, no con una lista escrita a mano.
 | `acquire.py`, `measure.py`, `calibrate.py`, `fit.py`, `design.py`, `submit.py`, `check_env.py` | Ninguno | Conforme |
 | `validate.py` | `ColumnOracle(level, seed).truth()` | Conforme: es una herramienta de **diagnóstico de práctica**, con guarda explícita `seed < 1000`; el propio oráculo rechaza `truth()` para semillas ≥ 1000 |
 | `research/proto_fit.py` | `ColumnOracle("L1", 3).truth()` | Conforme: prototipo de investigación sobre una **semilla de práctica**, fuera del pipeline de producción |
-| `research/proto_hybrid.py`, `research/proto_local.py`, `research/diagnose_observables.py` | Ninguno | Conforme |
+| `research/proto_hybrid.py`, `research/proto_local.py` | Ninguno | Conforme |
+| `diagnose_observables.py` (diagnóstico de Fisher) | Ninguno | Conforme: sólo usa el helper nominal oficial y el scorer público |
 
 El pipeline de producción **no importa `validate.py`** (comprobado por AST) y
 ningún módulo suyo contiene una llamada a `truth()`.
