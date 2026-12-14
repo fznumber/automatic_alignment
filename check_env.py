@@ -6,10 +6,27 @@ el harness oficial ``mlm3.column_oracle`` y el modelo público de EDMORE.
 from __future__ import annotations
 
 import importlib
+import os
+import subprocess
 import sys
 
 
 PACKAGES = ("numpy", "scipy", "numba", "yaml", "h5py", "matplotlib", "pytest")
+
+# Commits used for the published result (see scripts/setup.sh).
+PINNED = {
+    "MLM3_CHALLENGES": "7043f1dde98d5efa0c4d75bc4a541c51acc56750",
+    "EDMORE": "82263a15a1d7be477c970e7fa24680b154ec2aea",
+}
+
+
+def _git_commit(path: str) -> str:
+    try:
+        result = subprocess.run(["git", "-C", path, "rev-parse", "HEAD"],
+                                capture_output=True, text=True, timeout=10)
+        return result.stdout.strip() or "desconocido"
+    except Exception:                                    # pragma: no cover
+        return "desconocido"
 
 
 def main() -> None:
@@ -30,6 +47,14 @@ def main() -> None:
           f"L2={len(default_design('L2'))}, L3={len(default_design('L3'))}")
     print(f"  API solver   NominalModel={NominalModel.__name__}, "
           f"fisher={fisher.__name__}, score={score.__name__}")
+
+    for name, pin in PINNED.items():
+        root = os.environ.get(name)
+        if not root:
+            continue
+        commit = _git_commit(root)
+        mark = "pin correcto" if commit == pin else f"pin publicado {pin[:7]}"
+        print(f"  {name:13s} {root} ({commit[:7]}, {mark})")
     print("Entorno verificado correctamente.")
 
 

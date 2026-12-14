@@ -62,6 +62,32 @@ def make_column(plan: dict, backend: str, seed: int | None, host: str, port: int
     return ColumnOracle(plan["level"], seed=seed if seed is not None else 3)
 
 
+def server_identity(column: Any, expected_level: str) -> dict:
+    """Read the public identity of the evaluation server.
+
+    ``info()`` belongs to the public API of the official harness: it reports
+    the level, the seed, the acquisition budget, the acquisitions already used
+    and the camera.  The seed of the hidden column is *not* known to the
+    solution -- it is the seed the organisers started the server with -- so it
+    has to be read back from the server for the manifest, the fit document and
+    the submission to agree with the scorer.
+    """
+    info = column.info()
+    level = str(info.get("level", "")).upper()
+    if level != str(expected_level).upper():
+        raise RuntimeError(
+            f"the server runs level {level!r} but the plan is for {expected_level!r}")
+    if info.get("seed") is None:
+        raise RuntimeError("the server did not report a seed")
+    return {
+        "level": level,
+        "seed": int(info["seed"]),
+        "budget": info.get("budget"),
+        "acquisitions": info.get("acquisitions"),
+        "camera": info.get("camera"),
+    }
+
+
 def _prepare_manifest(path: Path, plan: dict, digest: str, overwrite: bool) -> dict:
     if path.exists():
         if overwrite:
@@ -101,18 +127,49 @@ def _record_for_image(manifest: dict, shot_id: str) -> dict | None:
 def run_plan(column: Any, plan: dict, output_dir: str | Path, *,
              plan_file: str | Path | None = None, backend: str = "local",
              seed: int | None = None, overwrite: bool = False,
-             limit_settings: int | None = None, quiet: bool = False) -> dict:
+             limit_settings: int | None = None, quiet: bool = False,
+             server_info: dict | None = None) -> dict:
     """Apply and acquire a plan. Returns the persisted manifest."""
     validate_plan(plan)
     output_dir = Path(output_dir)
     digest = plan_digest(plan)
     manifest = _prepare_manifest(output_dir, plan, digest, overwrite)
+
+    if backend == "server":
+        identity = dict(server_info) if server_info else server_identity(column, plan["level"])
+        resolved_seed: int | None = int(identity["seed"])
+    else:
+        identity = None
+        resolved_seed = seed
+
+    known = {r["shot_id"]: r for r in manifest["images"]}
+    settings = plan["settings"]
+    if limit_settings is not None:
+        settings = settings[:max(0, limit_settings)]
+
+    if identity and identity.get("budget") is not None:
+        budget = int(identity["budget"])
+        used = int(identity.get("acquisitions") or 0)
+        remaining = 0
+        for setting in settings:
+            for shot in setting["acquisitions"]:
+                previous = known.get(shot["id"])
+                image_path = output_dir / "images" / f"{shot['id']}.npy"
+                if previous is not None and previous.get("status") == "completed" and image_path.exists():
+                    continue
+                remaining += 1
+        if used + remaining > budget:
+            raise RuntimeError(
+                f"the plan needs {remaining} more acquisitions but the server budget is {budget} "
+                f"({used} already used)")
+
     manifest.update({
         "plan_file": str(Path(plan_file).resolve()) if plan_file else None,
         "plan_digest": digest,
         "level": plan["level"],
         "backend": backend,
-        "seed": seed,
+        "seed": resolved_seed,
+        "server_info": identity,
         "status": "running",
         "started_at": manifest.get("started_at") or _utc_now(),
     })
@@ -120,11 +177,7 @@ def run_plan(column: Any, plan: dict, output_dir: str | Path, *,
     images_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "manifest.json"
 
-    known = {r["shot_id"]: r for r in manifest["images"]}
     manifest["images"] = []
-    settings = plan["settings"]
-    if limit_settings is not None:
-        settings = settings[:max(0, limit_settings)]
     acquired_this_run = 0
     processed_settings = 0
 
@@ -208,12 +261,16 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--plan", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--backend", choices=("local", "server"), default="local")
-    parser.add_argument("--seed", type=int, default=3, help="practice seed for the local oracle")
+    parser.add_argument("--seed", type=int, default=3,
+                        help="practice seed for the local oracle; with --backend server the "
+                             "seed is read from the server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8790)
     parser.add_argument("--limit-settings", type=int)
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--print-identity", action="store_true",
+                        help="print the seed reported by the evaluation server and exit")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -222,18 +279,28 @@ def main(argv: list[str] | None = None) -> None:
     if args.dry_run:
         print(json.dumps(dry_run(plan, args.limit_settings), indent=2))
         return
+    if args.print_identity:
+        if args.backend != "server":
+            raise SystemExit("--print-identity needs --backend server")
+        column = make_column(plan, args.backend, args.seed, args.host, args.port)
+        print(server_identity(column, plan["level"])["seed"])
+        return
+
+    column = make_column(plan, args.backend, args.seed, args.host, args.port)
+    identity = None
+    resolved_seed = args.seed if args.backend == "local" else None
+    if args.backend == "server":
+        identity = server_identity(column, plan["level"])
+        resolved_seed = int(identity["seed"])
 
     if args.output:
         output = args.output
-    elif args.backend == "local":
-        output = OUTPUT_DIR / f"run_{plan['level']}_seed{args.seed}"
     else:
-        output = OUTPUT_DIR / f"run_{plan['level']}_server"
-    column = make_column(plan, args.backend, args.seed, args.host, args.port)
+        output = OUTPUT_DIR / f"run_{plan['level']}_seed{resolved_seed}"
     manifest = run_plan(
         column, plan, output, plan_file=args.plan, backend=args.backend,
-        seed=args.seed if args.backend == "local" else None,
-        overwrite=args.overwrite, limit_settings=args.limit_settings, quiet=args.quiet,
+        seed=resolved_seed, overwrite=args.overwrite,
+        limit_settings=args.limit_settings, quiet=args.quiet, server_info=identity,
     )
     print(
         f"Manifest: {output / 'manifest.json'} "

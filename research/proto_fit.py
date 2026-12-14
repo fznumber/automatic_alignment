@@ -1,8 +1,9 @@
 """Prototype: linearised inverse problem  observables -> hidden parameters.
 
-Diagnostic only (uses the truth to score the prototype, never inside the
-production pipeline).  Compares three variants of the log-magnification
-observable:
+SCRIPT DE INVESTIGACIÓN — no forma parte del pipeline de producción ni de la
+entrega.  Solo usa semillas de práctica (seed < 1000), para las que el reto
+oficial expone ``truth()``; nunca se ejecuta contra el servidor de evaluación.
+Compara tres variantes del observable de log-magnificación:
 
   parax  : the oracle's own observables() (what the challenge defines)
   medida : the period measured by measure.py

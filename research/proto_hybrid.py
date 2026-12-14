@@ -1,5 +1,9 @@
 """Prototype: Gauss-Newton with the *model* Jacobian and the *simulated* residual.
 
+SCRIPT DE INVESTIGACIÓN — no forma parte del pipeline de producción ni de la
+entrega.  Solo usa semillas de práctica (seed < 1000), para las que el reto
+oficial expone ``truth()``; nunca se ejecuta contra el servidor de evaluación.
+
 Why this combination (diagnosed on seed 3, practice run):
 
 * The Jacobian of the measurement operator ``sim`` estimated by finite
@@ -21,13 +25,14 @@ Diagnostic only until it is promoted into ``fit.py``; needs the practice run
 directory.  Usage:
 
     source activate.sh
-    python proto_hybrid.py --run outputs/run_L1_seed3 \
+    python research/proto_hybrid.py --run outputs/run_L1_seed3 \
         --start outputs/direct_L1_seed3.json --iterations 10
 """
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -35,7 +40,9 @@ from pathlib import Path
 import numpy as np
 from mlm3.column_oracle.identifiability import NominalModel
 
-import fit
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import fit  # noqa: E402
 
 FD = 0.1            # model Jacobian step, prior sigma
 ALPHAS = (1.0, 0.5, 0.2, 0.05)

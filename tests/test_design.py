@@ -5,6 +5,7 @@ import json
 import pytest
 
 from design import (
+    LENSES_ALL,
     analysis_summary,
     build_plan,
     fisher_commands,
@@ -15,7 +16,6 @@ from design import (
     validate_plan,
 )
 from mlm3.column_oracle.identifiability import default_design
-from mlm3.column_oracle.oracle import LENSES_ALL
 
 
 class FakeColumn:

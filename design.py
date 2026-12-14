@@ -21,14 +21,37 @@ from typing import Any
 import numpy as np
 
 from mlm3.column_oracle.identifiability import default_design, fisher
-from mlm3.column_oracle.oracle import (
-    DEFLECTOR_RANGE,
-    DEFLECTORS_ALL,
-    HT_OFFSET_RANGE_V,
-    LENS_RANGE,
-    LENSES_ALL,
-    LEVELS,
+
+# Public control ranges and element names, exactly as stated in the official
+# challenge statement (titan_column_L1/README.md).  They are duplicated here
+# on purpose: the production code must not import the oracle's internal
+# module, only the public API of the official harness (info, elements,
+# nominal, hidden_parameters, set_lens, set_deflector, set_specimen,
+# set_ht_offset, reset, acquire, state) and the organisers' own identifiability
+# helpers.
+LENS_RANGE = (0.0, 2.0)                  # lens excitation, relative to the nominal design
+DEFLECTOR_RANGE = 10.0                   # deflector command units, +/- 10
+HT_OFFSET_RANGE_V = 20.0                 # high-tension offset, +/- 20 V
+LENSES_ALL = (
+    "c1_lens", "c2_lens", "c3_lens", "mini_condenser", "objective_lens",
+    "diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2",
 )
+DEFLECTORS_ALL = (
+    "gun_deflector", "beam_deflector_upper", "beam_deflector_lower",
+    "image_deflector_upper", "image_deflector_lower",
+)
+# What is hidden at each level (public challenge description).
+LEVELS = {
+    "L1": {"lenses": ("diffraction_lens", "intermediate_lens",
+                      "projector_lens_1", "projector_lens_2"),
+           "deflectors": ("image_deflector_upper", "image_deflector_lower")},
+    "L2": {"lenses": ("c3_lens", "mini_condenser", "objective_lens",
+                      "diffraction_lens", "intermediate_lens",
+                      "projector_lens_1", "projector_lens_2"),
+           "deflectors": ("beam_deflector_upper", "beam_deflector_lower",
+                          "image_deflector_upper", "image_deflector_lower")},
+    "L3": {"lenses": LENSES_ALL, "deflectors": DEFLECTORS_ALL},
+}
 
 HERE = Path(__file__).resolve().parent
 REFERENCE_DIR = HERE / "reference"

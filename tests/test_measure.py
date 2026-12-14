@@ -174,9 +174,11 @@ def test_measure_run_writes_a_document(tmp_path):
 # ------------------------------------------------------------------- rules
 
 
-def test_grating_period_matches_the_oracle_constant():
-    from mlm3.column_oracle.oracle import GRATING_PERIOD_M
-    assert measure.GRATING_PERIOD_M == GRATING_PERIOD_M
+def test_grating_period_matches_the_public_specification():
+    # Official statement of titan_column_L1: "cross grating, 463 nm period".
+    # The value is taken from the public specification, not from the oracle's
+    # internal module.
+    assert measure.GRATING_PERIOD_M == 463e-9
 
 
 def test_measure_does_not_import_the_oracle():

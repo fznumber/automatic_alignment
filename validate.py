@@ -1,10 +1,12 @@
 """Score a fit document against the hidden truth of a **practice** seed.
 
-Validation only.  This is the one file in ``ult_sol`` that reads
+Validation only.  This is the one file of the production tree that reads
 ``ColumnOracle.truth()``, and it is deliberately kept out of the production
 pipeline: ``measure.py``, ``calibrate.py``, ``fit.py`` and ``submit.py`` never
 import it, so nothing that runs on the evaluation server can see the hidden
-parameters.  Use it to compare candidates on the practice seeds (``seed < 1000``)
+parameters.  The research prototypes under ``research/`` may also consult the
+truth, but only for practice seeds and never as part of a submission.
+Use it to compare candidates on the practice seeds (``seed < 1000``)
 and to tune the interval floor; never on the evaluation seed.
 
 Example:

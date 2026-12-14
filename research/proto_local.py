@@ -1,5 +1,8 @@
 """Prototype: local-frequency (chirp-aware) lattice estimator.
 
+SCRIPT DE INVESTIGACIÓN — no forma parte del pipeline de producción ni de la
+entrega.  No lee el estado oculto del oráculo.
+
 The illuminated patch spans only ~3 grating periods, so the FFT peak is biased
 by the hard edge of the patch and by the chirp (the magnification varies across
 the illuminated disc).  This estimator demodulates the image at the FFT peak,
@@ -10,11 +13,15 @@ illumination where the paraxial magnification applies.
 from __future__ import annotations
 
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
-import measure
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import measure  # noqa: E402
 
 
 def local_frequency(patch: np.ndarray, k0: np.ndarray, *, sigma_frac: float = 0.6,
