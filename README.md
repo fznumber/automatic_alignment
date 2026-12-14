@@ -56,7 +56,7 @@ Puntos principales:
 4. **Ajuste en dos etapas:** un ajuste al modelo público más rápido y un ajuste directo del operador de medida.
 5. **Incertidumbre honesta:** sigma declarado = máximo entre la curvatura posterior y `0.4 × sigma_prior`.
 
-La bitácora completa está en [`docs/INFORME.md`](docs/INFORME.md), y el manual detallado de la implementación original está en [`docs/SOLUTION_GUIDE.md`](docs/SOLUTION_GUIDE.md).
+La bitácora completa está en [`docs/INFORME.md`](docs/INFORME.md), el manual detallado de la implementación original está en [`docs/SOLUTION_GUIDE.md`](docs/SOLUTION_GUIDE.md) y el análisis de Priorities para competir por el primer puesto está en [`docs/ANALISIS_ESTRATEGIA_GANADORA.md`](docs/ANALISIS_ESTRATEGIA_GANADORA.md).
 
 ## Estructura
 
