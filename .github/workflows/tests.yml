@@ -35,3 +35,6 @@ jobs:
         run: |
           source activate.sh
           python -m mlm3.column_oracle.score artifacts/submission_L1_seed3.json
+
+      - name: Check the shell scripts
+        run: bash -n scripts/demo.sh scripts/setup.sh run_pipeline.sh

@@ -81,6 +81,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seeds", type=int, default=1,
                         help="semillas de calibración simulada (1 = rápido)")
     parser.add_argument("--obs-set", choices=sorted(fit.OBSERVABLE_SETS), default="full")
+    parser.add_argument("--json", type=Path, default=None,
+                        help="write the measured costs to this JSON file")
+    parser.add_argument("--cases", default="all",
+                        help="comma separated subset: nominal, archived, clean")
     args = parser.parse_args(argv)
 
     fit.set_observables(args.obs_set)
@@ -102,19 +106,33 @@ def main(argv: list[str] | None = None) -> None:
         ("baseline limpia actual",
          _load_theta(ROOT / "artifacts" / "clean_baseline_L1_seed3_model.json")),
     ]
+    wanted = {c.strip() for c in args.cases.split(",")} if args.cases != "all" else None
+    if wanted is not None:
+        keys = {"nominal": 0, "archived": 1, "clean": 2}
+        cases = [case for i, case in enumerate(cases) if str(i) in wanted or
+                 next((name for name, index in keys.items() if index == i), "") in wanted]
 
+    summary: dict[str, dict] = {}
     for label, theta in cases:
         if theta is None:
             print(f"\n=== {label} ===  (artefacto no disponible, se omite)")
             continue
         result = evaluate(np.clip(theta, lo, hi), args.run, args.observables, seeds,
                           names, nom, sig, raw, sigma, usable)
+        summary[label] = {"data_cost": result["data"], "total_cost": result["total"],
+                          "n_entries": result["n"], "seconds": result["seconds"],
+                          "per_observable": dict(result["per_observable"])}
         print(f"\n=== {label} ===  ({result['seconds']:.0f} s, semillas {seeds})")
         print(f"  coste de datos = {result['data']:.6g}   (entradas usadas: {result['n']})")
         print(f"  coste total    = {result['total']:.6g}")
         print("  |residuo| mediana por observable (unidades de sigma):")
         for name, value in result["per_observable"]:
             print(f"      {name:22s} {value:10.4g}")
+
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+        print(f"\nCostes guardados en {args.json}")
 
     print("\nInterpretacion: si el punto archivado domina claramente al actual con "
           "los mismos datos,\nel fallo esta en el solver (o en el punto de partida), "
