@@ -110,6 +110,25 @@ elapsed
 step "6 · Puntuación con el scorer oficial"
 python -m mlm3.column_oracle.score artifacts/submission_L1_seed3.json 2>&1 | tail -3 | sed 's/^/  /'
 echo "  baseline nominal de la misma semilla: total 0.4076"
+python - <<'PY'
+import json
+from pathlib import Path
+for path in sorted(Path("artifacts").glob("*baseline*summary*.json")):
+    try:
+        d = json.loads(path.read_text())
+    except Exception:
+        continue
+    model = d.get("model_stage") or {}
+    direct = d.get("direct_stage", {}).get("one_iteration_run") or {}
+    print(f"  línea base limpia actual [{path.name}]:")
+    if model.get("accuracy") is not None:
+        print(f"      etapa de modelo : accuracy={model['accuracy']:.4f} "
+              f"total={model.get('total_at_floor_0_4', float('nan')):.4f} "
+              f"degenerada={model.get('degenerate_fit')}")
+    if direct.get("accuracy") is not None:
+        print(f"      1 iter. directa : accuracy={direct['accuracy']:.4f} "
+              f"total={direct.get('total_at_floor_0_4', float('nan')):.4f}")
+PY
 elapsed
 
 # -------------------------------------------------------- 7. diagnóstico

@@ -125,7 +125,7 @@ identificabilidad (CRB/prior por parámetro).
 |---|---:|---|
 | Entrega archivada (scorer oficial) | **0,538** (acc 0,520 / int 0,565) | paso 6 |
 | Baseline nominal (misma semilla) | 0,408 (acc 0,366) | paso 6 |
-| Baseline limpia actual | **0,215** (acc) / 0,251 (total) | `artifacts/clean_baseline_L1_seed3_summary.json` |
+| Baseline limpia actual | la que exista: **~0,215** (v3) / **0,115** (v4) | se imprime en vivo en el paso 6 desde `artifacts/*baseline*summary*.json` |
 | Semilla 5 (pipeline actual) | 0,170 acc / 0,251 total | `docs/INFORME.md` |
 | Coste del objetivo: archivado | **165** (residuales 0,33–1,14σ) | paso 7 |
 | Coste del objetivo: actual | **3,9·10⁵** (residuales 8–48σ) | paso 7 |
