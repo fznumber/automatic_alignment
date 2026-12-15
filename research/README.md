@@ -9,6 +9,7 @@ parte del pipeline que produce la entrega final.
 | `proto_fit.py` | Problema inverso linealizado sobre los observables del modelo (`observables()`), con comparación contra la verdad de la semilla de práctica para puntuar el prototipo. | Sí, solo `seed < 1000` |
 | `proto_hybrid.py` | Gauss-Newton con Jacobiano del modelo y residuo de la simulación, sobre un directorio de imágenes ya adquirido. | No |
 | `proto_local.py` | Estimador de rejilla local (chirp-aware) usado por `measure.py`. | No |
+| `diagnose_objective.py` | Evalúa el coste de la etapa directa en varios `theta` (nominal, archivado, baseline actual) con **los mismos observables**, para localizar si el fallo está en los datos o en el solver. | No |
 
 ## Reglas
 
