@@ -157,8 +157,10 @@ fi
 elapsed
 
 # -------------------------------------------------------------- 8. figuras
-step "8 · Figuras"
+step "8 · Figuras e informe HTML"
 python research/make_demo_figures.py --outdir "${OUT}" 2>&1 | sed 's/^/  /'
+python scripts/make_report.py 2>&1 | sed 's/^/  /'
+echo "  Para proyectar: outputs/demo/REPORTE.html  (un solo fichero, imágenes dentro)"
 elapsed
 
 # ------------------------------------------------- 9. servidor de evaluación

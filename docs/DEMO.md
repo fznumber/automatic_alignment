@@ -31,6 +31,18 @@ python acquire.py --plan outputs/design_L1_rich.json \
 
 ---
 
+## 0.b Material para proyectar
+
+```bash
+python scripts/make_report.py     # -> outputs/demo/REPORTE.html
+xdg-open outputs/demo/REPORTE.html
+```
+
+Un **informe HTML autocontenido** (481 KB, 7 secciones, las 4 figuras embebidas
+en base64, sin dependencias externas ni conexión): sirve a la vez de slides y de
+documento para el equipo. Se regenera al final de la demo (paso 8) y lee los
+números del scorer oficial y de los artefactos en el momento de generarlo.
+
 ## 1. Guion (90 s + 10 min de explicación)
 
 ```bash
