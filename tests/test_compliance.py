@@ -23,6 +23,7 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -31,16 +32,22 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research"
 
-# Modules that run while producing the submission (the evaluation server path).
-PRODUCTION = (
-    "acquire.py",
-    "calibrate.py",
-    "design.py",
-    "fit.py",
-    "measure.py",
-    "submit.py",
-    "check_env.py",
-)
+# The only module in the project root that is not production code: the
+# practice-only validator.
+PRACTICE_ONLY = {"validate.py"}
+
+
+def _production_modules() -> list[str]:
+    """Every module in the project root is production code.
+
+    The list is computed, not written down, so that a module added later (a
+    new estimator, a global search, an adaptive design) is audited
+    automatically instead of slipping outside the checks.
+    """
+    return sorted(p.name for p in ROOT.glob("*.py") if p.name not in PRACTICE_ONLY)
+
+
+PRODUCTION = _production_modules()
 
 # Public free-lens-control calls of the official harness.
 PUBLIC_CALLS = {
@@ -79,6 +86,50 @@ def _truth_calls(path: Path) -> list[ast.Call]:
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr == "truth"]
+
+
+def _imported_modules(path: Path) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(_parse(path)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+    return names
+
+
+# ------------------------------------------------------- coverage of the audit
+
+
+def test_the_audit_covers_every_module_of_the_project():
+    """No module may exist outside the audited surface."""
+    on_disk = {p.name for p in ROOT.glob("*.py")}
+    assert on_disk == set(PRODUCTION) | PRACTICE_ONLY, \
+        f"modules fuera de la auditoria: {on_disk - set(PRODUCTION) - PRACTICE_ONLY}"
+    assert {"acquire.py", "design.py", "measure.py", "calibrate.py", "fit.py",
+            "submit.py"} <= set(PRODUCTION)
+    assert len(PRODUCTION) >= 7
+
+
+def test_the_production_chain_never_reaches_the_truth():
+    """``run_pipeline.sh`` must not invoke the validator or the prototypes."""
+    script = (ROOT / "run_pipeline.sh").read_text()
+    invoked = re.findall(r"python\s+([\w./-]+\.py)", script)
+    assert invoked, "no production script found in run_pipeline.sh"
+    for name in invoked:
+        assert name not in PRACTICE_ONLY, f"run_pipeline.sh invokes {name}"
+        assert not name.startswith("research/"), f"run_pipeline.sh invokes {name}"
+        assert Path(name).parent == Path("."), f"run_pipeline.sh invokes {name}"
+
+
+@pytest.mark.parametrize("name", PRODUCTION)
+def test_production_never_imports_research_code(name: str):
+    imported = _imported_modules(ROOT / name)
+    offenders = sorted(module for module in imported
+                       if module.startswith("research")
+                       or module.startswith("proto_")
+                       or module in PRACTICE_ONLY)
+    assert not offenders, f"{name} imports practice-only code: {offenders}"
 
 
 # ------------------------------------------------------------------ rule 2

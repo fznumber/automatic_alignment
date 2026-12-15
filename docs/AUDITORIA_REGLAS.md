@@ -322,7 +322,52 @@ la entrega de práctica archivada.
 
 ---
 
-## 9. Cómo repetir la auditoría
+## 9. Cobertura de la garantía y riesgos para las fases siguientes
+
+### 9.1 Qué queda cubierto automáticamente
+
+La auditoría **no** es una lista de módulos escrita a mano: la lista de código
+de producción se calcula en cada ejecución (`tests/test_compliance.py`):
+
+* todo `*.py` de la raíz del repositorio se considera producción y se audita,
+  salvo `validate.py`;
+* un test falla si aparece un módulo nuevo en la raíz que no entre en la
+  superficie auditada;
+* `run_pipeline.sh` no puede invocar `validate.py` ni nada de `research/`;
+* ningún módulo de producción puede importar código de práctica.
+
+Consecuencia: **cuando la estrategia se implemente** (búsqueda global P2,
+observables y medidas dirigidas P3, incertidumbre por familias P4, evaluación
+en reserva P5), los módulos nuevos quedan cubiertos por las mismas reglas sin
+tocar la suite. La garantía no depende de que alguien recuerde auditar el
+código nuevo.
+
+### 9.2 Riesgos concretos que deben vigilarse en cada fase
+
+| Fase | Riesgo de cumplimiento | Cómo lo evita la suite / la norma |
+|---|---|---|
+| P1 — banco sintético | Generar datos sintéticos con una columna oculta (`ColumnOracle(level, seed)` con semilla de práctica) para «entrenar» | Permitido (semillas de práctica, opción B del enunciado), pero el banco **no puede** entrar en la ruta de producción ni usarse para leer `truth()` en la inferencia |
+| P2 — búsqueda global | Elegir el candidato final con `truth()` | Prohibido por las reglas: la selección debe ser por holdout; `truth()` sólo mide *después* de congelar el criterio |
+| P2 — multistart sobre el modelo barato | Construir el modelo con `ColumnOracle` en vez del helper nominal oficial | `test_the_model_is_the_official_nominal_helper` exige `mlm3.column_oracle.identifiability.NominalModel` |
+| P3 — más medidas | Superar las 3000 adquisiciones por semilla | `test_plans_fit_in_the_official_budget` recorre todas las combinaciones; el servidor además aborta antes de adquirir |
+| P3 — medidas nuevas | Llamar a una API que no exista en el harness oficial | `test_only_public_oracle_calls_are_used` compara con la API **implementada** por `ColumnClient` |
+| P4 — sigma por familia | Declarar sigmas estrechas seleccionando con la verdad | La calibración se hace sobre semillas de práctica y se congela antes de abrir la reserva |
+| P5 — reserva | Reabrir la reserva para ajustar | Procedimental; la auditoría no puede impedirlo, pero sí queda registrado en `docs/INFORME.md` |
+| Todas | Que una etapa nueva lea estado interno | `test_no_internal_oracle_attributes_are_touched` sobre **todos** los módulos de producción |
+
+### 9.3 Lo que la auditoría **no** puede garantizar
+
+* Que los organizadores no añadan reglas nuevas: por eso el enunciado y el
+  harness están **fijados por commit** y `docs/AUDITORIA_REGLAS.md` cita el
+  texto exacto auditado.
+* Lo que ocurre en la infraestructura de evaluación (servidor del organizador,
+  plazos, número de semillas): fuera del control del repositorio.
+* Que la entrega sea *ganadora*: la auditoría certifica **conformidad**, no
+  puntuación. El 0,538 sigue sin ser regenerable por el pipeline actual (§6).
+
+---
+
+## 10. Cómo repetir la auditoría
 
 ```sh
 git clone https://github.com/fznumber/automatic_alignment
