@@ -141,8 +141,17 @@ for k, v in json.load(open("outputs/demo/objective_costs.json")).items():
     print(f"  {k:28s} coste datos = {v['data_cost']:.6g}")
 PY
 else
-    python research/diagnose_objective.py --seeds 1 --cases archived,clean \
-        --json "${OUT}/objective_costs.json" 2>&1 | sed 's/^/  /'
+    echo "  Cada caso simula 37 imágenes con el modelo público: ~35 s por caso,"
+    echo "  ~70 s en total.  NO es un cuelgue: es la parte lenta de la demo."
+    if ! python research/diagnose_objective.py --seeds 1 --cases archived,clean \
+        --json "${OUT}/objective_costs.json" 2>&1 | sed 's/^/  /'; then
+        echo "  AVISO: el diagnóstico falló; se muestran los costes cacheados."
+        [[ -f "${OUT}/objective_costs.json" ]] && python - <<'PY'
+import json
+for k, v in json.load(open("outputs/demo/objective_costs.json")).items():
+    print(f"  {k:28s} coste datos = {v['data_cost']:.6g}")
+PY
+    fi
     echo "  (el caso 'nominal' se omite por tiempo: su coste es ~1.2e7, 5 órdenes mayor)"
 fi
 elapsed

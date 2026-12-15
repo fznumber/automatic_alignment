@@ -115,8 +115,10 @@ def main(argv: list[str] | None = None) -> None:
     summary: dict[str, dict] = {}
     for label, theta in cases:
         if theta is None:
-            print(f"\n=== {label} ===  (artefacto no disponible, se omite)")
+            print(f"\n=== {label} ===  (artefacto no disponible, se omite)", flush=True)
             continue
+        print(f"\n=== {label} ===  (simulando 37 imágenes con el modelo público, "
+              f"~35 s ...)", flush=True)
         result = evaluate(np.clip(theta, lo, hi), args.run, args.observables, seeds,
                           names, nom, sig, raw, sigma, usable)
         summary[label] = {"data_cost": result["data"], "total_cost": result["total"],
