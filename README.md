@@ -21,6 +21,10 @@ accuracy_j = max(0, 1 − |error_j| / σ_prior,j)
 
 Entregar el diseño nominal sin ajustar da un score de ≈0,4. El desempate favorece a quien use menos adquisiciones.
 
+![Imágenes reales de la rejilla con distintas excitaciones](docs/figures/imagenes.png)
+
+*Cada lente cambia la magnificación, el tamaño del disco iluminado y la rotación de la rejilla. Con la proyectora 2 a 1,10 el periodo de la rejilla baja a 2,9 px, cerca del límite de Nyquist (2 px). Esa imagen resulta ser la clave del problema (§4).*
+
 ## 2. Resultados
 
 Mismo protocolo congelado en las tres semillas de práctica. Los datos están en [`submissions/titan-l1/results.json`](submissions/titan-l1/results.json) y se regeneran con `research/deliverable_results.py`.
@@ -37,26 +41,43 @@ $ python -m mlm3.column_oracle.score submissions/titan-l1/submission_L1_seed3.js
 score 0.578  (accuracy 0.537, interval 0.639)
 ```
 
+![Score por semilla: nominal, mediana y mediana con contracción](docs/figures/resultados_semillas.png)
+
 **Lectura honesta:**
 
 - La media queda +0,034 por encima del nominal, pero esa ganancia sale de la semilla 3. En las semillas 777 y 5 el protocolo queda **por debajo** del nominal. Con tres semillas la mejora **no es significativa**.
 - Sin la contracción hacia el prior, el método es **peor que no hacer nada** (0,361 frente a 0,427). La contracción no es un retoque: es lo que hace el método seguro.
 - El artefacto histórico de 0,538 ([`artifacts/submission_L1_seed3.json`](artifacts/submission_L1_seed3.json)) se conserva como regresión. El pipeline actual no lo regenera con una sola corrida, pero lo supera en la semilla 3.
 
+![Accuracy de cada miembro, de la mediana y de la mediana contraída](docs/figures/miembros_vs_mediana.png)
+
+*En la semilla 3 la mediana supera a todos sus miembros: cada ajuste falla en parámetros distintos y la mediana se queda con la mayoría que acierta. En las semillas 777 y 5 los miembros son malos y se parecen entre sí, así que la mediana no puede corregirlos. Ahí la contracción hacia el nominal limita el daño, pero no lo evita del todo.*
+
+![Evolución de la accuracy en la semilla 3](docs/figures/evolucion_semilla3.png)
+
+*Cómo se llegó al resultado en la semilla 3. Primero se retiró un filtro propio que borraba la única imagen de la proyectora 2. Después se usó el documento de observables del extractor de 12 variantes. Por último se combinaron cuatro ajustes con la mediana.*
+
 ## 3. Cómo funciona
 
-```text
-diseño (37 configuraciones del organizador)
-   ↓  37 adquisiciones de 3000, solo con llamadas públicas
-imágenes de la rejilla de 463 nm
-   ↓  análisis de imagen en Fourier (dos extractores: rápido y ensemble de 12 variantes)
-5 observables por imagen: centro del haz (x, y), log M, radio del envolvente, rotación
-   ↓  calibración del sesgo del extractor con imágenes simuladas por el modelo público
-objetivo = observado − simulado + modelo
-   ↓  4 ajustes Gauss-Newton al modelo público, dentro de la caja del prior (±2,5σ)
-mediana componente a componente
-   ↓  contracción hacia el nominal (RMS objetivo 0,8 σ_p)
-submission: valores, σ = 0,5 σ_p y mapa de identificabilidad
+```mermaid
+flowchart TD
+    A["Diseño: 37 configuraciones del organizador"] -->|"37 de 3000 adquisiciones, solo llamadas públicas"| B["Imágenes de la rejilla de 463 nm"]
+    B --> C1["Extractor rápido"]
+    B --> C2["Extractor ensemble de 12 variantes"]
+    C1 --> D["5 observables por imagen: centro del haz x/y, log M, radio del envolvente, rotación"]
+    C2 --> D
+    S["Imágenes simuladas por el modelo público"] --> K["Calibración del sesgo del extractor"]
+    D --> K
+    K -->|"objetivo = observado − simulado + modelo"| F
+    subgraph F["4 ajustes Gauss-Newton dentro de la caja del prior ±2,5σ"]
+        F1["ensemble · core"]
+        F2["ensemble · core · +2 iteraciones"]
+        F3["rápido · core"]
+        F4["rápido · full"]
+    end
+    F --> M["Mediana componente a componente"]
+    M --> R["Contracción hacia el nominal: RMS 0,8 σ_p"]
+    R --> O["Submission: valores, σ = 0,5 σ_p y mapa de identificabilidad"]
 ```
 
 | Paso | Archivo | Por qué |
@@ -80,9 +101,23 @@ Los detalles y las cifras de cada punto están en [`docs/INFORME_ANALISIS_Y_HALL
 5. **El par de extractores coherente es el peor.** Con el mismo extractor en los datos reales y en los simulados se obtiene el menor coste y la peor accuracy (0,19 frente a 0,41) (§6.15).
 6. **El ajuste por modelo sobre-dispara.** En la semilla 777 la estimación se aleja 1,67 σ_p (RMS) del nominal, cuando la verdad está a 0,96 σ_p. La contracción hacia el prior lo corrige sin usar la verdad (§6.17–6.18).
 
+![Perfil del coste entre la estimación y la verdad](docs/figures/barrera.png)
+
+*Puntos 1 y 2. Coste de datos a lo largo de la recta que va de la mejor estimación a la verdad oculta (semilla 3). La verdad está en el suelo de ruido, pero en medio el coste sube 54×. Casi toda esa subida es una sola entrada: la magnificación de la imagen con la proyectora 2 a 1,10. Se ve en esta recta; no demuestra por sí sola que existan cuencas separadas.*
+
+![Coste frente a accuracy en 128 muestras del prior](docs/figures/coste_vs_accuracy.png)
+
+*Punto 4. Sobre 128 puntos muestreados del prior, el coste del objetivo no ordena la accuracy: el mejor punto por coste tiene accuracy 0,34 y el mejor por accuracy (0,46) cuesta diez veces más. Por eso el protocolo combina candidatos en vez de elegir el de menor coste.*
+
+![Curva de la contracción hacia el prior](docs/figures/contraccion.png)
+
+*Punto 6. Score total en función del objetivo de la contracción, con los miembros de producción. Las cruces son el resultado sin contracción y las líneas punteadas, el nominal de cada semilla. Con estos miembros la media es casi plana entre 0,4 y 0,8 (0,462–0,468). El valor 0,8 se congeló antes con otro conjunto de miembros, y no se reajusta sobre estas semillas porque el leave-one-seed-out mostró que afinarlo generaliza peor. Contraer más (0,4–0,5) habría ayudado a las semillas 777 y 5 y perjudicado a la 3: es justo el tipo de decisión que no se puede tomar mirando la verdad.*
+
 ### Identificabilidad
 
 Los veredictos salen del Fisher de **nuestro** diseño y **nuestras** medidas: 37 configuraciones × 5 observables, con el ruido oficial. Las 12 magnitudes de lentes son `well`. La posición y la ganancia de los dos deflectores son `coarse`, porque un deflector desplaza el haz según *ganancia × brazo de palanca hasta la cámara*: si solo se mide el centro del haz, ambas magnitudes son casi degeneradas. Con los 12 observables ideales del organizador, el mismo diseño da los 18 `well`.
+
+![Identificabilidad: CRB relativo al prior por parámetro](docs/figures/identificabilidad.png)
 
 ### Probado y descartado
 
@@ -99,12 +134,17 @@ Cada regla tuvo que pasar una comprobación previa en las tres semillas (§6.16�
 
 ### Limitaciones y siguiente paso
 
+<img src="docs/figures/errores_por_parametro.png" alt="Error por parámetro y semilla" width="430" align="right">
+
 - Solo hay tres semillas de práctica y la varianza entre semillas es alta.
+- Los errores se concentran en la cadena acoplada de lentes de imagen (ganancia de la intermedia, semi-ancho de la proyectora 1, ganancia de la proyectora 2) y en la posición de los deflectores (figura).
 - El σ declarado es constante y se queda corto en los peores parámetros. Todavía no depende del mapa de identificabilidad.
 - **Siguiente paso físico**, con llamadas permitidas y unas decenas más de adquisiciones:
   - escaleras de excitación de cada lente, para que `projector_lens_2` no dependa de una sola imagen cerca de Nyquist;
   - binning 1 y menor magnificación en esa configuración, para recuperar el segundo armónico;
   - pasos de los deflectores sin muestra en 2–3 estados distintos de las lentes, para separar posición y ganancia.
+
+<br clear="right">
 
 ## 5. Instalación
 
@@ -164,6 +204,7 @@ Una corrida interrumpida se reanuda sin volver a adquirir. Si no adquiere nada, 
 
 ```bash
 python research/deliverable_results.py --json submissions/titan-l1/results.json   # tabla de 3 semillas (lee truth, solo práctica)
+python research/make_readme_figures.py                                            # figuras de este README (docs/figures/)
 python submissions/titan-l1/make_figures.py                                       # figuras (necesita outputs/run_L1_seed3)
 python submissions/titan-l1/video/build_video.py                                  # vídeo (necesita red para la voz TTS)
 ```
