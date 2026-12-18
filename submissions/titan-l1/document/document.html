@@ -35,13 +35,14 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 7.3pt; }
 <div class="page">
 <h1>Reverse-engineering the projection system of a Titan column from 37 images</h1>
 <div class="meta">Team <b>Tilcayos</b> · ML in Microscopy Hackathon 3 · Challenge 2.4 “Titan column, level 1” (18 hidden parameters) ·
-Code: <a href="https://github.com/fznumber/automatic_alignment">github.com/fznumber/automatic_alignment</a> (Apache-2.0)</div>
+Code: <a href="https://github.com/fznumber/automatic_alignment">github.com/fznumber/automatic_alignment</a> (Apache-2.0)<br>
+Diego Hernan Loza Fernandez · Félix Ugarte Cejas · José Omar Arzabe Maure · José Luis Fernández Miranda · Laura Andrea Nina Peñaloza · Nancy Ninoska Tapias Pozo · Oscar Contreras Carrasco · Sergio Cespedes Montaño</div>
 
 <h2>1. The problem, in physical terms</h2>
 <p>The as-built geometry of four post-specimen lenses (diffraction, intermediate, projector 1 and 2: position <i>z</i>, Glaser field half-width, gain) and two image deflectors (position, gain, coil rotation) is hidden. We may only excite one element at a time, image a 463 nm cross grating on the BM-Ceta camera, and infer the 18 numbers with honest 1σ uncertainties. Score = 0.6·accuracy + 0.4·interval score; answering the public design scores ≈0.4.</p>
 <p>Each image gives five physical observables: the beam centre (x, y) — sensitive to deflector position, gain and rotation; the <b>magnification</b> (from the grating period) and the <b>envelope radius</b> of the illuminated disc — sensitive to lens positions, gains and field widths; and the <b>grating rotation</b> (Larmor rotation, modulo 90°). For a Glaser field the weak-lens power scales as <i>g²a</i> and the Larmor rotation as <i>g·a</i> (gain <i>g</i>, half-width <i>a</i>), and a shift of a lens can be offset by a power change that keeps the same conjugate planes. The camera only sees the product <i>M = ∏M<sub>i</sub></i> and a summed rotation modulo 90°, so different (<i>z, g, a</i>) sets along the chain fit the data almost equally well: the image-lens parameters are strongly coupled and the cost landscape has long valleys and several basins.</p>
 
-<figure><img src="../figures/fig_images.png" alt="images" style="width:80%">
+<figure><img src="../figures/fig_images.png" alt="images" style="width:72%">
 <figcaption><b>Fig. 1.</b> Real camera images (practice seed 3). Increasing the projector-2 excitation shrinks the image; at 1.10 the grating period approaches the pixel pitch (near Nyquist): this single image is the only one that excites projector 2 strongly, and it turns out to drive the whole difficulty of the problem (Sec. 3).</figcaption></figure>
 
 <h2>2. Method — physics model + image analysis, no black box</h2>

@@ -3,6 +3,10 @@
 ML in Microscopy Hackathon 3 · 18 hidden parameters of the projection system of a
 Titan 300 TEM column · code: <https://github.com/fznumber/automatic_alignment>
 
+**Team Tilcayos:** Diego Hernan Loza Fernandez, Félix Ugarte Cejas, José Omar Arzabe Maure,
+José Luis Fernández Miranda, Laura Andrea Nina Peñaloza, Nancy Ninoska Tapias Pozo,
+Oscar Contreras Carrasco, Sergio Cespedes Montaño.
+
 | Deliverable | File |
 |---|---|
 | Two-page scientific document (A4 PDF) | [`document/tilcayos-titan-column-L1.pdf`](document/tilcayos-titan-column-L1.pdf) (source: `document/document.html`) |

@@ -44,11 +44,14 @@ img { max-width:100%; }
 SLIDES = [
     {
         "html": """
-<h1 style="font-size:78px;margin-top:120px">Reverse-engineering a Titan TEM column<br>from 37 images</h1>
+<h1 style="font-size:66px;margin-top:120px">Reverse-engineering a Titan TEM column<br>from 37 images</h1>
 <h2 style="font-size:40px">Challenge 2.4 · Titan column, level 1 · 18 hidden parameters</h2>
 <div><span class="chip">4 projection lenses: position · field width · gain</span>
 <span class="chip">2 image deflectors: position · gain · rotation</span></div>
-<p style="font-size:44px;margin-top:70px">Team <b style="color:#1f5fa8">Tilcayos</b> · ML in Microscopy Hackathon 3</p>
+<p style="font-size:44px;margin-top:60px;margin-bottom:14px">Team <b style="color:#1f5fa8">Tilcayos</b> · ML in Microscopy Hackathon 3</p>
+<p style="font-size:27px;color:#444;line-height:1.45;margin:0">Diego Hernan Loza Fernandez · Félix Ugarte Cejas · José Omar Arzabe Maure ·
+José Luis Fernández Miranda<br>Laura Andrea Nina Peñaloza · Nancy Ninoska Tapias Pozo · Oscar Contreras Carrasco ·
+Sergio Cespedes Montaño</p>
 """,
         "text": "Team Tilcayos, Challenge 2.4: the Titan column, level one. "
                 "A Titan TEM column hides the true position, field width and strength "

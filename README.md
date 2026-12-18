@@ -8,6 +8,17 @@ This is team **Tilcayos**' solution to the official challenge **Titan column, le
 - Harness: [`mlm3.column_oracle`](https://github.com/christophys/MLM3_Challenges/tree/main/mlm3/column_oracle) · Physical model: EDMORE / `emtwin`
 - Implemented level: **L1**, 18 hidden parameters
 
+### Team Tilcayos
+
+- Diego Hernan Loza Fernandez
+- Félix Ugarte Cejas
+- José Omar Arzabe Maure
+- José Luis Fernández Miranda
+- Laura Andrea Nina Peñaloza
+- Nancy Ninoska Tapias Pozo
+- Oscar Contreras Carrasco
+- Sergio Cespedes Montaño
+
 ---
 
 ## 1. The challenge in 30 seconds
