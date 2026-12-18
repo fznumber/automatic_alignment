@@ -19,6 +19,23 @@ This is team **Tilcayos**' solution to the official challenge **Titan column, le
 - Oscar Contreras Carrasco
 - Sergio Cespedes Montaño
 
+### Quick check for the jury (≈10 minutes)
+
+Needs Linux (checked on Ubuntu in CI), Git and [`uv`](https://docs.astral.sh/uv/) (uv fetches Python 3.12 if it is missing). `setup.sh` clones the official harness and EDMORE next to this repository, so clone it inside an empty folder:
+
+```bash
+mkdir mlm3 && cd mlm3
+git clone https://github.com/fznumber/automatic_alignment.git
+cd automatic_alignment
+./scripts/setup.sh                 # pinned MLM3_Challenges + EDMORE, .venv, environment check
+source activate.sh
+python -m pytest tests -q          # 170 tests, ≈3.5 min: 168 pass, 2 skip (they need local outputs/)
+python -m mlm3.column_oracle.score submissions/titan-l1/submission_L1_seed3.json
+# -> score 0.578  (accuracy 0.537, interval 0.639)
+```
+
+The same steps run on every push in GitHub Actions ([`.github/workflows`](.github/workflows/)) on a clean Ubuntu machine. To rerun the whole method on a practice seed, see [Running](#6-running) (≈3 h per seed).
+
 ---
 
 ## 1. The challenge in 30 seconds
@@ -185,7 +202,7 @@ What extending it would take, in order:
 
 ## 5. Installation
 
-Requirements: Python 3.12, [`uv`](https://docs.astral.sh/uv/) and Git.
+Requirements: Python 3.12, [`uv`](https://docs.astral.sh/uv/) and Git. Clone this repository inside an empty folder: `setup.sh` places `MLM3_Challenges/` and `EDMORE/` next to it.
 
 ```bash
 ./scripts/setup.sh        # clones MLM3_Challenges and EDMORE at pinned commits, creates .venv, runs check_env.py
@@ -210,6 +227,7 @@ The dependencies are looked up as sibling repositories (`../MLM3_Challenges`, `.
 ```bash
 source activate.sh
 ./run_pipeline.sh L1 3           # ≈3 h per seed with 12 workers; writes outputs/submission_L1_seed3.json
+# on a machine with fewer cores: FIT_WORKERS=4 ./run_pipeline.sh L1 3  (slower)
 python -m mlm3.column_oracle.score outputs/submission_L1_seed3.json
 ```
 
@@ -250,13 +268,13 @@ python submissions/titan-l1/video/build_video.py                                
 
 ```bash
 source activate.sh
-python -m pytest tests -q        # 167 tests, ≈45 s on an idle machine
+python -m pytest tests -q        # 170 tests, ≈3.5 min in CI: 168 pass, 2 skip
 ```
 
 - **The production pipeline never calls `truth()`.** Only `validate.py` and `research/` use it, and only on practice seeds (`< 1000`), to score offline.
 - `tests/test_compliance.py` audits, statically and dynamically, that production code uses only the API implemented by `ColumnClient`, that it stays within the budget and that the submission follows the official schema.
 - The image extractor is pure analysis and does not import the oracle.
-- Artifacts record the SHA-256 of the code, plan, manifest and observables. Some tests fail if an artifact falls out of date with the code.
+- Artifacts record the SHA-256 of the code, plan, manifest and observables. Some tests fail if an artifact falls out of date with the code. The checks that compare against a local run in `outputs/` (not versioned) are skipped when that run is absent, as in a fresh clone.
 - Full audit: [`docs/AUDITORIA_REGLAS.md`](docs/AUDITORIA_REGLAS.md) (in Spanish). §4.8 explains why combining candidates is not the same as selecting them with the truth.
 
 ## 8. Repository layout
