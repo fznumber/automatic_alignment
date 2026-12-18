@@ -13,7 +13,7 @@
     "angle_reference_deg": -8.452620398841617
   },
   "source_sha256": {
-    "fit.py": "b46e68f199cb9ecca4852ed351d7671e8660cfe8a8171f1b0ebf28acf10b8827",
+    "fit.py": "7e5efcc60f9971b00b74fb22f83d5a7071f1e126e91256213fec9adc690d8253",
     "calibrate.py": "1ea3ba5bd739a7e56f810685ba1af4bf7556f25f591821a07ba4253a75fdf03c",
     "measure.py": "6f4b345dd877aecb7c2e6959d3af2c2ee149fedeed6f4dc243e642793a704df1",
     "research/basin_search.py": "b1688748235e34de8bb05ba2fab55e10f21ba51d6876485ae52bc7968ee00b73"
@@ -38,8 +38,8 @@
     "n_reference_points": 5,
     "n_full_mask_points": 69,
     "n_full_mask_samples": 65,
-    "seconds_total": 1388.7450283300059,
-    "seconds_per_point": 10.441691942330872,
+    "seconds_total": 1428.652838729,
+    "seconds_per_point": 10.741750667135339,
     "median_abs_residual_sigma": {
       "min": 24.497798867838874,
       "p10": 91.3732450130803,
@@ -58,49 +58,6 @@
     "spearman_model_cost_vs_residual": 0.4093515381798205
   },
   "points": [
-    {
-      "label": "archivado_sin_referencia_angular",
-      "sample_index": -1,
-      "theta": [
-        1.0422342154446422,
-        4.322189813944123,
-        1059.1011701340863,
-        0.11667822167069047,
-        6.196087323282622,
-        993.0969791753423,
-        0.10808410896187705,
-        -5.324161529713324,
-        954.9162469274535,
-        0.9651926153593605,
-        5.798964220579515,
-        1155.0462391187032,
-        0.9967477723961042,
-        4.780840805289525,
-        1201.1620443798229,
-        0.9286837451853907,
-        4.337249611994771,
-        1272.424037424746
-      ],
-      "max_deviation_sigma": 2.4379812876269398,
-      "rms_deviation_sigma": 1.1770440962365822,
-      "data_cost": 228.68305323537462,
-      "total_cost": 241.15194847574315,
-      "simulated_entries": 185,
-      "usable_entries": 185,
-      "mask_complete": true,
-      "median_abs_residual_sigma": 0.7453309651054933,
-      "mean_abs_residual_sigma": 1.0592263311705312,
-      "median_abs_residual_by_observable": {
-        "beam_cam_x": 0.9251451489596466,
-        "beam_cam_y": 1.138828215345409,
-        "log_magnification": 1.0511352324877876,
-        "log_envelope_radius": 0.3313562540099846,
-        "angle_deg": 0.43494021385459547
-      },
-      "angle_reference_used": false,
-      "seconds": 186.88191473500046,
-      "rank_by_residual": 1
-    },
     {
       "label": "archivado_accuracy_0_5203",
       "sample_index": -1,
@@ -141,7 +98,50 @@
         "angle_deg": 0.43494021385459547
       },
       "angle_reference_used": true,
-      "seconds": 191.6556453439989,
+      "seconds": 164.21085273400058,
+      "rank_by_residual": 1
+    },
+    {
+      "label": "archivado_sin_referencia_angular",
+      "sample_index": -1,
+      "theta": [
+        1.0422342154446422,
+        4.322189813944123,
+        1059.1011701340863,
+        0.11667822167069047,
+        6.196087323282622,
+        993.0969791753423,
+        0.10808410896187705,
+        -5.324161529713324,
+        954.9162469274535,
+        0.9651926153593605,
+        5.798964220579515,
+        1155.0462391187032,
+        0.9967477723961042,
+        4.780840805289525,
+        1201.1620443798229,
+        0.9286837451853907,
+        4.337249611994771,
+        1272.424037424746
+      ],
+      "max_deviation_sigma": 2.4379812876269398,
+      "rms_deviation_sigma": 1.1770440962365822,
+      "data_cost": 228.68305323537462,
+      "total_cost": 241.15194847574315,
+      "simulated_entries": 185,
+      "usable_entries": 185,
+      "mask_complete": true,
+      "median_abs_residual_sigma": 0.7453309651054933,
+      "mean_abs_residual_sigma": 1.0592263311705312,
+      "median_abs_residual_by_observable": {
+        "beam_cam_x": 0.9251451489596466,
+        "beam_cam_y": 1.138828215345409,
+        "log_magnification": 1.0511352324877876,
+        "log_envelope_radius": 0.3313562540099846,
+        "angle_deg": 0.43494021385459547
+      },
+      "angle_reference_used": false,
+      "seconds": 179.14482469500035,
       "rank_by_residual": 2
     },
     {
@@ -184,7 +184,7 @@
         "angle_deg": 48.236456411814466
       },
       "angle_reference_used": true,
-      "seconds": 191.5804346310033,
+      "seconds": 113.47769244899973,
       "rank_by_residual": 3
     },
     {
@@ -227,7 +227,7 @@
         "angle_deg": 162.8440484051624
       },
       "angle_reference_used": true,
-      "seconds": 122.01174491599522,
+      "seconds": 136.68563821499993,
       "rank_by_residual": 4
     },
     {
@@ -270,7 +270,7 @@
         "angle_deg": 316.01571888494885
       },
       "angle_reference_used": true,
-      "seconds": 144.72134390300198,
+      "seconds": 128.79582226300045,
       "rank_by_residual": 5
     },
     {
@@ -313,7 +313,7 @@
         "angle_deg": 23.874122073056814
       },
       "angle_reference_used": true,
-      "seconds": 196.4393410200064,
+      "seconds": 145.02243186599844,
       "rank_by_residual": 6
     },
     {
@@ -356,7 +356,7 @@
         "angle_deg": 192.3440915986446
       },
       "angle_reference_used": true,
-      "seconds": 153.3120201769998,
+      "seconds": 158.07759787299983,
       "rank_by_residual": 7
     },
     {
@@ -399,7 +399,7 @@
         "angle_deg": 149.9061166488115
       },
       "angle_reference_used": true,
-      "seconds": 175.77744896899821,
+      "seconds": 158.7247562520006,
       "rank_by_residual": 8
     },
     {
@@ -442,7 +442,7 @@
         "angle_deg": 57.79879153593814
       },
       "angle_reference_used": true,
-      "seconds": 122.88512307600467,
+      "seconds": 107.97176918500008,
       "rank_by_residual": 9
     },
     {
@@ -485,7 +485,7 @@
         "angle_deg": 61.13768024686763
       },
       "angle_reference_used": true,
-      "seconds": 121.32548596500419,
+      "seconds": 141.77791430599973,
       "rank_by_residual": 10
     },
     {
@@ -528,7 +528,7 @@
         "angle_deg": 55.12268219100092
       },
       "angle_reference_used": true,
-      "seconds": 104.27599935000035,
+      "seconds": 104.97433861299942,
       "rank_by_residual": 11
     },
     {
@@ -571,7 +571,7 @@
         "angle_deg": 78.89845650336741
       },
       "angle_reference_used": true,
-      "seconds": 106.51704046699888,
+      "seconds": 143.64667470599852,
       "rank_by_residual": 12
     },
     {
@@ -614,7 +614,7 @@
         "angle_deg": 483.95433871595156
       },
       "angle_reference_used": true,
-      "seconds": 165.64989308800432,
+      "seconds": 108.77301884999906,
       "rank_by_residual": 13
     },
     {
@@ -657,7 +657,7 @@
         "angle_deg": 44.86748365705591
       },
       "angle_reference_used": true,
-      "seconds": 142.27670133300126,
+      "seconds": 144.7272620950007,
       "rank_by_residual": 14
     },
     {
@@ -700,7 +700,7 @@
         "angle_deg": 70.07555365817737
       },
       "angle_reference_used": true,
-      "seconds": 108.76601107700117,
+      "seconds": 146.03716795799846,
       "rank_by_residual": 15
     },
     {
@@ -743,7 +743,7 @@
         "angle_deg": 172.35490330884903
       },
       "angle_reference_used": true,
-      "seconds": 112.74513830900105,
+      "seconds": 163.66002706700056,
       "rank_by_residual": 16
     },
     {
@@ -786,7 +786,7 @@
         "angle_deg": 193.92458133485135
       },
       "angle_reference_used": true,
-      "seconds": 112.65613577500335,
+      "seconds": 193.36298089999946,
       "rank_by_residual": 17
     },
     {
@@ -829,7 +829,7 @@
         "angle_deg": 22.928532611635568
       },
       "angle_reference_used": true,
-      "seconds": 164.79750311399403,
+      "seconds": 121.2594501929998,
       "rank_by_residual": 18
     },
     {
@@ -872,7 +872,7 @@
         "angle_deg": 84.8355139591189
       },
       "angle_reference_used": true,
-      "seconds": 128.84463211699767,
+      "seconds": 140.45063326000127,
       "rank_by_residual": 19
     },
     {
@@ -915,7 +915,7 @@
         "angle_deg": 166.14589382114352
       },
       "angle_reference_used": true,
-      "seconds": 118.74609535100171,
+      "seconds": 129.89278933599962,
       "rank_by_residual": 20
     },
     {
@@ -958,7 +958,7 @@
         "angle_deg": 91.83010961419082
       },
       "angle_reference_used": true,
-      "seconds": 130.73914304700156,
+      "seconds": 125.23871133099965,
       "rank_by_residual": 21
     },
     {
@@ -1001,7 +1001,7 @@
         "angle_deg": 104.10684128701905
       },
       "angle_reference_used": true,
-      "seconds": 107.58352604700485,
+      "seconds": 122.84003347500038,
       "rank_by_residual": 22
     },
     {
@@ -1044,7 +1044,7 @@
         "angle_deg": 81.16847068899577
       },
       "angle_reference_used": true,
-      "seconds": 190.93041700000322,
+      "seconds": 143.0004362870004,
       "rank_by_residual": 23
     },
     {
@@ -1087,7 +1087,7 @@
         "angle_deg": 21.511660156832235
       },
       "angle_reference_used": true,
-      "seconds": 131.50523246100056,
+      "seconds": 144.41634739100118,
       "rank_by_residual": 24
     },
     {
@@ -1130,7 +1130,7 @@
         "angle_deg": 117.8969167048169
       },
       "angle_reference_used": true,
-      "seconds": 159.6212056860022,
+      "seconds": 128.49414291099856,
       "rank_by_residual": 25
     },
     {
@@ -1173,7 +1173,7 @@
         "angle_deg": 18.62303432693917
       },
       "angle_reference_used": true,
-      "seconds": 116.33379280599911,
+      "seconds": 175.98574287200063,
       "rank_by_residual": 26
     },
     {
@@ -1216,7 +1216,7 @@
         "angle_deg": 88.60597080598333
       },
       "angle_reference_used": true,
-      "seconds": 146.2887364499984,
+      "seconds": 129.45828736000112,
       "rank_by_residual": 27
     },
     {
@@ -1259,7 +1259,7 @@
         "angle_deg": 42.41520633740636
       },
       "angle_reference_used": true,
-      "seconds": 105.32403307899949,
+      "seconds": 121.6908850639993,
       "rank_by_residual": 28
     },
     {
@@ -1302,7 +1302,7 @@
         "angle_deg": 193.7334339319598
       },
       "angle_reference_used": true,
-      "seconds": 196.37492235100217,
+      "seconds": 108.33473716799926,
       "rank_by_residual": 29
     },
     {
@@ -1345,7 +1345,7 @@
         "angle_deg": 131.89623988728815
       },
       "angle_reference_used": true,
-      "seconds": 142.9038965380023,
+      "seconds": 137.2716565589999,
       "rank_by_residual": 30
     },
     {
@@ -1388,7 +1388,7 @@
         "angle_deg": 99.60777751938696
       },
       "angle_reference_used": true,
-      "seconds": 106.6749775749995,
+      "seconds": 120.48123050200047,
       "rank_by_residual": 31
     },
     {
@@ -1431,7 +1431,7 @@
         "angle_deg": 121.44048415021996
       },
       "angle_reference_used": true,
-      "seconds": 121.89150461700046,
+      "seconds": 126.58540169200023,
       "rank_by_residual": 32
     },
     {
@@ -1474,7 +1474,7 @@
         "angle_deg": 111.76915602976845
       },
       "angle_reference_used": true,
-      "seconds": 135.49201431199617,
+      "seconds": 160.64509285900021,
       "rank_by_residual": 33
     },
     {
@@ -1517,7 +1517,7 @@
         "angle_deg": 116.11280202649823
       },
       "angle_reference_used": true,
-      "seconds": 141.5204632380046,
+      "seconds": 159.87429684400013,
       "rank_by_residual": 34
     },
     {
@@ -1560,7 +1560,7 @@
         "angle_deg": 90.96507713901865
       },
       "angle_reference_used": true,
-      "seconds": 132.95376897800452,
+      "seconds": 128.6620275209989,
       "rank_by_residual": 35
     },
     {
@@ -1603,7 +1603,7 @@
         "angle_deg": 27.665190441557197
       },
       "angle_reference_used": true,
-      "seconds": 153.90530761199625,
+      "seconds": 128.63982005300022,
       "rank_by_residual": 36
     },
     {
@@ -1646,7 +1646,7 @@
         "angle_deg": 346.6932013022136
       },
       "angle_reference_used": true,
-      "seconds": 155.21973208300187,
+      "seconds": 136.04308820200094,
       "rank_by_residual": 37
     },
     {
@@ -1689,7 +1689,7 @@
         "angle_deg": 140.72820407357173
       },
       "angle_reference_used": true,
-      "seconds": 113.82554179200088,
+      "seconds": 131.79771159400116,
       "rank_by_residual": 38
     },
     {
@@ -1732,7 +1732,7 @@
         "angle_deg": 22.814461017488785
       },
       "angle_reference_used": true,
-      "seconds": 162.3850854570046,
+      "seconds": 114.69911713799956,
       "rank_by_residual": 39
     },
     {
@@ -1775,7 +1775,7 @@
         "angle_deg": 48.29712039657892
       },
       "angle_reference_used": true,
-      "seconds": 108.8136168869969,
+      "seconds": 147.38887182500002,
       "rank_by_residual": 40
     },
     {
@@ -1818,7 +1818,7 @@
         "angle_deg": 185.60426510344314
       },
       "angle_reference_used": true,
-      "seconds": 134.9472657649967,
+      "seconds": 121.00103725500048,
       "rank_by_residual": 41
     },
     {
@@ -1861,7 +1861,7 @@
         "angle_deg": 45.71035652466442
       },
       "angle_reference_used": true,
-      "seconds": 134.62731792100385,
+      "seconds": 142.26219694799875,
       "rank_by_residual": 42
     },
     {
@@ -1904,7 +1904,7 @@
         "angle_deg": 131.6799743233374
       },
       "angle_reference_used": true,
-      "seconds": 129.64266881200456,
+      "seconds": 169.41425521999918,
       "rank_by_residual": 43
     },
     {
@@ -1947,7 +1947,7 @@
         "angle_deg": 175.4739609838289
       },
       "angle_reference_used": true,
-      "seconds": 154.900871318001,
+      "seconds": 110.51102968900159,
       "rank_by_residual": 44
     },
     {
@@ -1990,7 +1990,7 @@
         "angle_deg": 63.60213806859498
       },
       "angle_reference_used": true,
-      "seconds": 109.70856581100088,
+      "seconds": 114.16862735099858,
       "rank_by_residual": 45
     },
     {
@@ -2033,7 +2033,7 @@
         "angle_deg": 121.56847317899224
       },
       "angle_reference_used": true,
-      "seconds": 110.54812117900292,
+      "seconds": 154.0268652800005,
       "rank_by_residual": 46
     },
     {
@@ -2076,7 +2076,7 @@
         "angle_deg": 440.2158551338864
       },
       "angle_reference_used": true,
-      "seconds": 142.87867385499703,
+      "seconds": 141.14458287600064,
       "rank_by_residual": 47
     },
     {
@@ -2119,7 +2119,7 @@
         "angle_deg": 448.5766977467783
       },
       "angle_reference_used": true,
-      "seconds": 99.20444499699806,
+      "seconds": 114.11999785499938,
       "rank_by_residual": 48
     },
     {
@@ -2162,7 +2162,7 @@
         "angle_deg": 15.266629313840951
       },
       "angle_reference_used": true,
-      "seconds": 192.8394863729991,
+      "seconds": 123.52307969499998,
       "rank_by_residual": 49
     },
     {
@@ -2205,7 +2205,7 @@
         "angle_deg": 120.0821846522242
       },
       "angle_reference_used": true,
-      "seconds": 166.76862126199558,
+      "seconds": 138.17385253499924,
       "rank_by_residual": 50
     },
     {
@@ -2248,7 +2248,7 @@
         "angle_deg": 43.50434405779211
       },
       "angle_reference_used": true,
-      "seconds": 123.89033807699889,
+      "seconds": 166.07511940100085,
       "rank_by_residual": 51
     },
     {
@@ -2291,7 +2291,7 @@
         "angle_deg": 146.25674913185537
       },
       "angle_reference_used": true,
-      "seconds": 194.81883109900082,
+      "seconds": 121.37966148800115,
       "rank_by_residual": 52
     },
     {
@@ -2334,7 +2334,7 @@
         "angle_deg": 98.11011119050903
       },
       "angle_reference_used": true,
-      "seconds": 166.46882575100608,
+      "seconds": 133.54769457700058,
       "rank_by_residual": 53
     },
     {
@@ -2377,7 +2377,7 @@
         "angle_deg": 251.40825090534307
       },
       "angle_reference_used": true,
-      "seconds": 107.03942120599822,
+      "seconds": 134.66288670799986,
       "rank_by_residual": 54
     },
     {
@@ -2420,7 +2420,7 @@
         "angle_deg": 96.3491020632226
       },
       "angle_reference_used": true,
-      "seconds": 133.4242678369992,
+      "seconds": 106.74577864899948,
       "rank_by_residual": 55
     },
     {
@@ -2463,7 +2463,7 @@
         "angle_deg": 146.1529607135393
       },
       "angle_reference_used": true,
-      "seconds": 115.82262334199913,
+      "seconds": 170.72845801100084,
       "rank_by_residual": 56
     },
     {
@@ -2506,7 +2506,7 @@
         "angle_deg": 156.30531798005157
       },
       "angle_reference_used": true,
-      "seconds": 159.806463738998,
+      "seconds": 145.25960246500108,
       "rank_by_residual": 57
     },
     {
@@ -2549,7 +2549,7 @@
         "angle_deg": 157.65348721384882
       },
       "angle_reference_used": true,
-      "seconds": 97.99419708499772,
+      "seconds": 113.37587978699958,
       "rank_by_residual": 58
     },
     {
@@ -2592,7 +2592,7 @@
         "angle_deg": 54.63551338154247
       },
       "angle_reference_used": true,
-      "seconds": 189.91785324800003,
+      "seconds": 144.8274759169999,
       "rank_by_residual": 59
     },
     {
@@ -2635,7 +2635,7 @@
         "angle_deg": 157.37071376413283
       },
       "angle_reference_used": true,
-      "seconds": 125.29626108400407,
+      "seconds": 141.27131329300028,
       "rank_by_residual": 60
     },
     {
@@ -2678,7 +2678,7 @@
         "angle_deg": 323.0353655528685
       },
       "angle_reference_used": true,
-      "seconds": 102.15665153999726,
+      "seconds": 128.6189170710004,
       "rank_by_residual": 61
     },
     {
@@ -2721,7 +2721,7 @@
         "angle_deg": 111.99341584860812
       },
       "angle_reference_used": true,
-      "seconds": 109.91455047099589,
+      "seconds": 129.89707670499956,
       "rank_by_residual": 62
     },
     {
@@ -2764,7 +2764,7 @@
         "angle_deg": 115.66512880625552
       },
       "angle_reference_used": true,
-      "seconds": 122.96461666400137,
+      "seconds": 122.60293749000084,
       "rank_by_residual": 63
     },
     {
@@ -2807,7 +2807,7 @@
         "angle_deg": 3.442633877259915
       },
       "angle_reference_used": true,
-      "seconds": 107.90998019900144,
+      "seconds": 124.19847492100052,
       "rank_by_residual": 64
     },
     {
@@ -2850,7 +2850,7 @@
         "angle_deg": 210.26002857737004
       },
       "angle_reference_used": true,
-      "seconds": 120.35033492200455,
+      "seconds": 150.78614993999872,
       "rank_by_residual": 65
     },
     {
@@ -2893,7 +2893,7 @@
         "angle_deg": 72.70076283851975
       },
       "angle_reference_used": true,
-      "seconds": 144.35719639200397,
+      "seconds": 146.91798190699956,
       "rank_by_residual": 66
     },
     {
@@ -2936,7 +2936,7 @@
         "angle_deg": 195.37070387502843
       },
       "angle_reference_used": true,
-      "seconds": 81.49943322299805,
+      "seconds": 111.93823412599886,
       "rank_by_residual": 67
     },
     {
@@ -2979,7 +2979,7 @@
         "angle_deg": 182.45220575508262
       },
       "angle_reference_used": true,
-      "seconds": 107.11682065100467,
+      "seconds": 160.23526760300047,
       "rank_by_residual": 68
     },
     {
@@ -3022,7 +3022,7 @@
         "angle_deg": 130.4280866370284
       },
       "angle_reference_used": true,
-      "seconds": 126.73391054500098,
+      "seconds": 119.94974309999998,
       "rank_by_residual": 69
     },
     {
@@ -3065,7 +3065,7 @@
         "angle_deg": 228.83522765273767
       },
       "angle_reference_used": true,
-      "seconds": 122.28333548999944,
+      "seconds": 125.60234375300024,
       "rank_by_residual": 70
     },
     {
@@ -3108,7 +3108,7 @@
         "angle_deg": 353.2342953027285
       },
       "angle_reference_used": true,
-      "seconds": 121.07979962600075,
+      "seconds": 164.1178742840002,
       "rank_by_residual": 71
     },
     {
@@ -3151,7 +3151,7 @@
         "angle_deg": 200.9066309999298
       },
       "angle_reference_used": true,
-      "seconds": 182.05336031099432,
+      "seconds": 121.57101920400055,
       "rank_by_residual": 72
     },
     {
@@ -3194,7 +3194,7 @@
         "angle_deg": 402.0808192786848
       },
       "angle_reference_used": true,
-      "seconds": 194.992608362998,
+      "seconds": 126.33254861400019,
       "rank_by_residual": 73
     },
     {
@@ -3237,7 +3237,7 @@
         "angle_deg": 203.30944385746363
       },
       "angle_reference_used": true,
-      "seconds": 191.49488076999842,
+      "seconds": 187.16370434499913,
       "rank_by_residual": 74
     },
     {
@@ -3280,7 +3280,7 @@
         "angle_deg": 353.3101953310094
       },
       "angle_reference_used": true,
-      "seconds": 118.39239527999598,
+      "seconds": 109.7777301649985,
       "rank_by_residual": 75
     },
     {
@@ -3323,7 +3323,7 @@
         "angle_deg": 177.90020715007486
       },
       "angle_reference_used": true,
-      "seconds": 108.579260712002,
+      "seconds": 116.60135566200006,
       "rank_by_residual": 76
     },
     {
@@ -3366,7 +3366,7 @@
         "angle_deg": 324.74990960360014
       },
       "angle_reference_used": true,
-      "seconds": 105.77953486600018,
+      "seconds": 160.8296314119998,
       "rank_by_residual": 77
     },
     {
@@ -3409,7 +3409,7 @@
         "angle_deg": 144.706144713248
       },
       "angle_reference_used": true,
-      "seconds": 189.23250146300416,
+      "seconds": 129.77864022099857,
       "rank_by_residual": 78
     },
     {
@@ -3452,7 +3452,7 @@
         "angle_deg": 201.58937192095578
       },
       "angle_reference_used": true,
-      "seconds": 138.74511949300359,
+      "seconds": 116.4809854740015,
       "rank_by_residual": 79
     },
     {
@@ -3495,7 +3495,7 @@
         "angle_deg": 222.22669289235188
       },
       "angle_reference_used": true,
-      "seconds": 135.14485876000253,
+      "seconds": 139.96797460699963,
       "rank_by_residual": 80
     },
     {
@@ -3538,7 +3538,7 @@
         "angle_deg": 240.40793447123372
       },
       "angle_reference_used": true,
-      "seconds": 145.4591130320041,
+      "seconds": 130.29135757899894,
       "rank_by_residual": 81
     },
     {
@@ -3581,7 +3581,7 @@
         "angle_deg": 493.58166633101985
       },
       "angle_reference_used": true,
-      "seconds": 122.5348506540031,
+      "seconds": 189.5687726289998,
       "rank_by_residual": 82
     },
     {
@@ -3624,7 +3624,7 @@
         "angle_deg": 196.82402505113572
       },
       "angle_reference_used": true,
-      "seconds": 161.2784519140041,
+      "seconds": 152.3415733109996,
       "rank_by_residual": 83
     },
     {
@@ -3667,7 +3667,7 @@
         "angle_deg": 232.48019152788933
       },
       "angle_reference_used": true,
-      "seconds": 197.39171534200432,
+      "seconds": 200.46148929599985,
       "rank_by_residual": 84
     },
     {
@@ -3710,7 +3710,7 @@
         "angle_deg": 240.36637566382007
       },
       "angle_reference_used": true,
-      "seconds": 111.70359948699479,
+      "seconds": 109.56348657200033,
       "rank_by_residual": 85
     },
     {
@@ -3753,7 +3753,7 @@
         "angle_deg": 246.50037883802767
       },
       "angle_reference_used": true,
-      "seconds": 107.2923465979984,
+      "seconds": 118.15935300400088,
       "rank_by_residual": 86
     },
     {
@@ -3796,7 +3796,7 @@
         "angle_deg": 251.53549812211543
       },
       "angle_reference_used": true,
-      "seconds": 151.23682520500006,
+      "seconds": 217.33098666399928,
       "rank_by_residual": 87
     },
     {
@@ -3839,7 +3839,7 @@
         "angle_deg": 259.49916059810204
       },
       "angle_reference_used": true,
-      "seconds": 187.92514096300147,
+      "seconds": 141.3695465310011,
       "rank_by_residual": 88
     },
     {
@@ -3882,7 +3882,7 @@
         "angle_deg": 243.88912573264952
       },
       "angle_reference_used": true,
-      "seconds": 152.53677450100076,
+      "seconds": 120.21390818700092,
       "rank_by_residual": 89
     },
     {
@@ -3925,7 +3925,7 @@
         "angle_deg": 441.1827080484303
       },
       "angle_reference_used": true,
-      "seconds": 103.81839025500085,
+      "seconds": 109.53867430799983,
       "rank_by_residual": 90
     },
     {
@@ -3968,7 +3968,7 @@
         "angle_deg": 457.2586029475842
       },
       "angle_reference_used": true,
-      "seconds": 129.12212168800033,
+      "seconds": 152.94227103100093,
       "rank_by_residual": 91
     },
     {
@@ -4011,7 +4011,7 @@
         "angle_deg": 271.8257293096604
       },
       "angle_reference_used": true,
-      "seconds": 193.15252930299903,
+      "seconds": 198.13719628699982,
       "rank_by_residual": 92
     },
     {
@@ -4054,7 +4054,7 @@
         "angle_deg": 331.3760096803673
       },
       "angle_reference_used": true,
-      "seconds": 109.02290796199668,
+      "seconds": 117.83517522200054,
       "rank_by_residual": 93
     },
     {
@@ -4097,7 +4097,7 @@
         "angle_deg": 322.4391289494221
       },
       "angle_reference_used": true,
-      "seconds": 110.01046955299535,
+      "seconds": 116.24934137499986,
       "rank_by_residual": 94
     },
     {
@@ -4140,7 +4140,7 @@
         "angle_deg": 455.2541488452148
       },
       "angle_reference_used": true,
-      "seconds": 124.29294989499613,
+      "seconds": 107.08062679300019,
       "rank_by_residual": 95
     },
     {
@@ -4183,7 +4183,7 @@
         "angle_deg": 293.2840297882745
       },
       "angle_reference_used": true,
-      "seconds": 128.85443053799827,
+      "seconds": 144.93090828599998,
       "rank_by_residual": 96
     },
     {
@@ -4226,7 +4226,7 @@
         "angle_deg": 375.722062509282
       },
       "angle_reference_used": true,
-      "seconds": 190.93549380800687,
+      "seconds": 138.75184630500007,
       "rank_by_residual": 97
     },
     {
@@ -4269,7 +4269,7 @@
         "angle_deg": 318.1058335125213
       },
       "angle_reference_used": true,
-      "seconds": 128.47262642400165,
+      "seconds": 136.43535462199907,
       "rank_by_residual": 98
     },
     {
@@ -4312,7 +4312,7 @@
         "angle_deg": 312.67957771575954
       },
       "angle_reference_used": true,
-      "seconds": 113.89527316399472,
+      "seconds": 139.80340024699944,
       "rank_by_residual": 99
     },
     {
@@ -4355,7 +4355,7 @@
         "angle_deg": 316.9009486728189
       },
       "angle_reference_used": true,
-      "seconds": 198.26875518199813,
+      "seconds": 119.82563799400123,
       "rank_by_residual": 100
     },
     {
@@ -4398,7 +4398,7 @@
         "angle_deg": 319.767275522986
       },
       "angle_reference_used": true,
-      "seconds": 171.46427043000585,
+      "seconds": 180.50565134300086,
       "rank_by_residual": 101
     },
     {
@@ -4441,7 +4441,7 @@
         "angle_deg": 316.1462668914746
       },
       "angle_reference_used": true,
-      "seconds": 120.94110287899821,
+      "seconds": 201.76868691299933,
       "rank_by_residual": 102
     },
     {
@@ -4484,7 +4484,7 @@
         "angle_deg": 261.3600591298914
       },
       "angle_reference_used": true,
-      "seconds": 150.29746242499823,
+      "seconds": 153.47980518199984,
       "rank_by_residual": 103
     },
     {
@@ -4527,7 +4527,7 @@
         "angle_deg": 325.45377313146116
       },
       "angle_reference_used": true,
-      "seconds": 112.04332816399983,
+      "seconds": 169.14651362100085,
       "rank_by_residual": 104
     },
     {
@@ -4570,7 +4570,7 @@
         "angle_deg": 443.74607205425536
       },
       "angle_reference_used": true,
-      "seconds": 141.18062829599512,
+      "seconds": 114.40117757699954,
       "rank_by_residual": 105
     },
     {
@@ -4613,7 +4613,7 @@
         "angle_deg": 334.9555205727582
       },
       "angle_reference_used": true,
-      "seconds": 124.50213820600038,
+      "seconds": 201.1920209330001,
       "rank_by_residual": 106
     },
     {
@@ -4656,7 +4656,7 @@
         "angle_deg": 337.531897601203
       },
       "angle_reference_used": true,
-      "seconds": 130.2943895369972,
+      "seconds": 161.04215363999901,
       "rank_by_residual": 107
     },
     {
@@ -4699,7 +4699,7 @@
         "angle_deg": 352.6457638260103
       },
       "angle_reference_used": true,
-      "seconds": 119.74339497600158,
+      "seconds": 119.40568136399997,
       "rank_by_residual": 108
     },
     {
@@ -4742,7 +4742,7 @@
         "angle_deg": 262.93173729669587
       },
       "angle_reference_used": true,
-      "seconds": 123.53685615799623,
+      "seconds": 206.05019865199938,
       "rank_by_residual": 109
     },
     {
@@ -4785,7 +4785,7 @@
         "angle_deg": 404.97890060199745
       },
       "angle_reference_used": true,
-      "seconds": 118.95108577200153,
+      "seconds": 176.20799912800067,
       "rank_by_residual": 110
     },
     {
@@ -4828,7 +4828,7 @@
         "angle_deg": 410.7859621390885
       },
       "angle_reference_used": true,
-      "seconds": 160.70939076899958,
+      "seconds": 115.14039223399959,
       "rank_by_residual": 111
     },
     {
@@ -4871,7 +4871,7 @@
         "angle_deg": 431.4574179037404
       },
       "angle_reference_used": true,
-      "seconds": 154.39645615200425,
+      "seconds": 162.23698057000001,
       "rank_by_residual": 112
     },
     {
@@ -4914,7 +4914,7 @@
         "angle_deg": 425.7616985332465
       },
       "angle_reference_used": true,
-      "seconds": 194.54651490700053,
+      "seconds": 165.04525847600053,
       "rank_by_residual": 113
     },
     {
@@ -4957,7 +4957,7 @@
         "angle_deg": 432.01302616901353
       },
       "angle_reference_used": true,
-      "seconds": 171.94948295300128,
+      "seconds": 188.88483670400092,
       "rank_by_residual": 114
     },
     {
@@ -5000,7 +5000,7 @@
         "angle_deg": 295.4043872511384
       },
       "angle_reference_used": true,
-      "seconds": 144.42342989399913,
+      "seconds": 187.52038087600158,
       "rank_by_residual": 115
     },
     {
@@ -5043,7 +5043,7 @@
         "angle_deg": 484.45609091582236
       },
       "angle_reference_used": true,
-      "seconds": 176.42289445999631,
+      "seconds": 159.5514898959991,
       "rank_by_residual": 116
     },
     {
@@ -5086,7 +5086,7 @@
         "angle_deg": 482.4874447672151
       },
       "angle_reference_used": true,
-      "seconds": 132.3111001819998,
+      "seconds": 148.36825941899951,
       "rank_by_residual": 117
     },
     {
@@ -5129,7 +5129,7 @@
         "angle_deg": 430.8965982661846
       },
       "angle_reference_used": true,
-      "seconds": 142.95799753100437,
+      "seconds": 166.27653453600033,
       "rank_by_residual": 118
     },
     {
@@ -5172,7 +5172,7 @@
         "angle_deg": 488.60926497133494
       },
       "angle_reference_used": true,
-      "seconds": 124.379707332002,
+      "seconds": 141.36457756799973,
       "rank_by_residual": 119
     },
     {
@@ -5215,7 +5215,7 @@
         "angle_deg": 490.6869038269715
       },
       "angle_reference_used": true,
-      "seconds": 191.93342856799427,
+      "seconds": 274.418558587,
       "rank_by_residual": 120
     },
     {
@@ -5258,7 +5258,7 @@
         "angle_deg": 500.7652126645095
       },
       "angle_reference_used": true,
-      "seconds": 125.53382640200289,
+      "seconds": 128.88751463900007,
       "rank_by_residual": 121
     },
     {
@@ -5301,7 +5301,7 @@
         "angle_deg": 498.9179555570768
       },
       "angle_reference_used": true,
-      "seconds": 121.36912080899492,
+      "seconds": 209.2135264360004,
       "rank_by_residual": 122
     },
     {
@@ -5344,7 +5344,7 @@
         "angle_deg": 505.432634379801
       },
       "angle_reference_used": true,
-      "seconds": 120.41846103600255,
+      "seconds": 145.70834349399956,
       "rank_by_residual": 123
     },
     {
@@ -5387,7 +5387,7 @@
         "angle_deg": 553.4954292641632
       },
       "angle_reference_used": true,
-      "seconds": 149.1342039079973,
+      "seconds": 148.19666077699912,
       "rank_by_residual": 124
     },
     {
@@ -5430,7 +5430,7 @@
         "angle_deg": 516.5063672492838
       },
       "angle_reference_used": true,
-      "seconds": 144.24772641200252,
+      "seconds": 193.96402952100107,
       "rank_by_residual": 125
     },
     {
@@ -5473,7 +5473,7 @@
         "angle_deg": 558.3718373474969
       },
       "angle_reference_used": true,
-      "seconds": 111.35821086199576,
+      "seconds": 140.6854474539996,
       "rank_by_residual": 126
     },
     {
@@ -5516,7 +5516,7 @@
         "angle_deg": 455.40226083914416
       },
       "angle_reference_used": true,
-      "seconds": 248.61778208900068,
+      "seconds": 188.14019177299997,
       "rank_by_residual": 127
     },
     {
@@ -5559,7 +5559,7 @@
         "angle_deg": 536.3544262123585
       },
       "angle_reference_used": true,
-      "seconds": 154.6474878959998,
+      "seconds": 128.01798333399893,
       "rank_by_residual": 128
     },
     {
@@ -5602,7 +5602,7 @@
         "angle_deg": 549.6990817787233
       },
       "angle_reference_used": true,
-      "seconds": 192.298684950998,
+      "seconds": 193.9271508260008,
       "rank_by_residual": 129
     },
     {
@@ -5645,7 +5645,7 @@
         "angle_deg": 556.393358725972
       },
       "angle_reference_used": true,
-      "seconds": 136.79455621800298,
+      "seconds": 154.07496576099948,
       "rank_by_residual": 130
     },
     {
@@ -5688,7 +5688,7 @@
         "angle_deg": 485.51004208499364
       },
       "angle_reference_used": true,
-      "seconds": 265.9522029660002,
+      "seconds": 187.92797559800056,
       "rank_by_residual": 131
     },
     {
@@ -5731,7 +5731,7 @@
         "angle_deg": 487.60912007598483
       },
       "angle_reference_used": true,
-      "seconds": 242.72946731900447,
+      "seconds": 174.4895558650005,
       "rank_by_residual": 132
     },
     {
@@ -5774,7 +5774,7 @@
         "angle_deg": 34.86585718548216
       },
       "angle_reference_used": true,
-      "seconds": 180.22265439899638,
+      "seconds": 231.26453235100053,
       "rank_by_residual": 133
     }
   ]
