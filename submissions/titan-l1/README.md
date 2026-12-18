@@ -86,6 +86,23 @@ The production path (`acquire.py`, `measure.py`, `calibrate.py`, `fit.py`,
 The full analysis log (in Spanish) is in
 [`../../docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](../../docs/INFORME_ANALISIS_Y_HALLAZGOS.md).
 
+## References
+
+1. C. Koch, M. Kumar, M. Zhao, *MLM3 Challenges: Titan column L1–L3*, ML in Microscopy Hackathon 3 (2026). <https://github.com/christophys/MLM3_Challenges>
+2. M. Zhao et al., *EDMORE / emtwin* (2026). <https://github.com/ben-mengz/EDMORE>
+3. W. Glaser, Strenge Berechnung magnetischer Linsen der Feldform H = H₀/(1+(z/a)²), *Z. Phys.* **117**, 285–315 (1941). [doi:10.1007/BF01676330](https://doi.org/10.1007/BF01676330) — the bell-shaped lens field used for every lens.
+4. P. W. Hawkes, E. Kasper, *Principles of Electron Optics, Vol. 1: Basic Geometrical Optics*, 2nd ed., Academic Press (2018) — lens power, Larmor rotation, conjugate planes.
+5. L. Reimer, H. Kohl, *Transmission Electron Microscopy: Physics of Image Formation*, 5th ed., Springer (2008) — TEM imaging and projector systems.
+6. C. R. Rao, *Bull. Calcutta Math. Soc.* **37**, 81–91 (1945); H. L. Van Trees, *Detection, Estimation, and Modulation Theory, Part I*, Wiley (1968) — Cramér–Rao bound and its prior-regularised (Bayesian) form, used for the identifiability map.
+7. J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer (2006) — Gauss–Newton fitting.
+8. P. J. Huber, Robust estimation of a location parameter, *Ann. Math. Stat.* **35**, 73–101 (1964). [doi:10.1214/aoms/1177703732](https://doi.org/10.1214/aoms/1177703732) — median aggregation and residual clipping.
+9. W. James, C. Stein, Estimation with quadratic loss, *Proc. 4th Berkeley Symp.* **1**, 361–379 (1961); B. Efron, C. Morris, *J. Am. Stat. Assoc.* **68**, 117–130 (1973). [doi:10.1080/01621459.1973.10481350](https://doi.org/10.1080/01621459.1973.10481350) — shrinkage towards the prior.
+10. R. N. Gutenkunst et al., Universally sloppy parameter sensitivities in systems biology models, *PLoS Comput. Biol.* **3**, e189 (2007). [doi:10.1371/journal.pcbi.0030189](https://doi.org/10.1371/journal.pcbi.0030189) — sharp local curvature next to long, poorly constrained valleys.
+11. A. Raue et al., Structural and practical identifiability analysis of partially observed dynamical models by exploiting the profile likelihood, *Bioinformatics* **25**, 1923–1929 (2009). [doi:10.1093/bioinformatics/btp358](https://doi.org/10.1093/bioinformatics/btp358) — local Fisher information vs. practical identifiability.
+12. C. E. Shannon, Communication in the presence of noise, *Proc. IRE* **37**, 10–21 (1949). [doi:10.1109/JRPROC.1949.232969](https://doi.org/10.1109/JRPROC.1949.232969) — sampling and the Nyquist limit of the grating image.
+13. T. Gneiting, A. E. Raftery, Strictly proper scoring rules, prediction, and estimation, *J. Am. Stat. Assoc.* **102**, 359–378 (2007). [doi:10.1198/016214506000001437](https://doi.org/10.1198/016214506000001437) — the interval score of the challenge metric.
+14. M. Stone, Cross-validatory choice and assessment of statistical predictions, *J. R. Stat. Soc. B* **36**, 111–133 (1974). [doi:10.1111/j.2517-6161.1974.tb00994.x](https://doi.org/10.1111/j.2517-6161.1974.tb00994.x) — leave-one-seed-out validation of every frozen choice.
+
 ## Attribution
 
 Harness and scorer: [`christophys/MLM3_Challenges`](https://github.com/christophys/MLM3_Challenges).
