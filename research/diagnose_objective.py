@@ -27,6 +27,7 @@ Uso
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -42,6 +43,32 @@ import fit                # noqa: E402
 
 DEFAULT_RUN = ROOT / "outputs" / "run_L1_seed3"
 DEFAULT_OBS = ROOT / "outputs" / "observables_L1_seed3.json"
+
+# Claves estables de cada caso.  No se traducen ni se renombran: el test de
+# provenance las referencia por nombre, asi que son parte del contrato del
+# artefacto versionado.
+CASES = [
+    ("nominal", "nominal", None),
+    ("archived_theta_accuracy_0_5203", "archivado (accuracy 0.5203)",
+     ROOT / "artifacts" / "fit_L1_seed3_best.json"),
+    ("clean_pre_v2_model_theta", "baseline limpia actual",
+     ROOT / "artifacts" / "clean_baseline_L1_seed3_model.json"),
+]
+# Los ficheros cuyo contenido determina los numeros del artefacto.  Si alguno
+# cambia, el hash deja de coincidir y el artefacto queda marcado como viejo.
+SOURCES = ("fit.py", "calibrate.py", "research/diagnose_objective.py")
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _relative(path: Path) -> str:
+    resolved = Path(path).resolve()
+    try:
+        return str(resolved.relative_to(ROOT))
+    except ValueError:
+        return str(resolved)
 
 
 def evaluate(theta: np.ndarray, run_dir: Path, obs_path: Path,
@@ -99,21 +126,21 @@ def main(argv: list[str] | None = None) -> None:
     names = fit.parameter_names(model)
     nom, sig, lo, hi = fit.prior_box(model, names)
 
-    cases: list[tuple[str, np.ndarray | None]] = [
-        ("nominal", nom.copy()),
-        ("archivado (accuracy 0.5203)",
-         _load_theta(ROOT / "artifacts" / "fit_L1_seed3_best.json")),
-        ("baseline limpia actual",
-         _load_theta(ROOT / "artifacts" / "clean_baseline_L1_seed3_model.json")),
-    ]
+    cases: list[tuple[str, str, np.ndarray | None]] = []
+    for key, label, theta_path in CASES:
+        if theta_path is None:
+            theta = nom.copy()
+        else:
+            theta = _load_theta(theta_path)
+        cases.append((key, label, theta))
+
     wanted = {c.strip() for c in args.cases.split(",")} if args.cases != "all" else None
     if wanted is not None:
-        keys = {"nominal": 0, "archived": 1, "clean": 2}
-        cases = [case for i, case in enumerate(cases) if str(i) in wanted or
-                 next((name for name, index in keys.items() if index == i), "") in wanted]
+        cases = [case for case in cases
+                 if case[0] in wanted or case[1] in wanted]
 
     summary: dict[str, dict] = {}
-    for label, theta in cases:
+    for key, label, theta in cases:
         if theta is None:
             print(f"\n=== {label} ===  (artefacto no disponible, se omite)", flush=True)
             continue
@@ -121,9 +148,10 @@ def main(argv: list[str] | None = None) -> None:
               f"~35 s ...)", flush=True)
         result = evaluate(np.clip(theta, lo, hi), args.run, args.observables, seeds,
                           names, nom, sig, raw, sigma, usable)
-        summary[label] = {"data_cost": result["data"], "total_cost": result["total"],
-                          "n_entries": result["n"], "seconds": result["seconds"],
-                          "per_observable": dict(result["per_observable"])}
+        summary[key] = {"label": label,
+                        "data_cost": result["data"], "total_cost": result["total"],
+                        "n_entries": result["n"], "seconds": result["seconds"],
+                        "per_observable": dict(result["per_observable"])}
         print(f"\n=== {label} ===  ({result['seconds']:.0f} s, semillas {seeds})")
         print(f"  coste de datos = {result['data']:.6g}   (entradas usadas: {result['n']})")
         print(f"  coste total    = {result['total']:.6g}")
@@ -132,8 +160,32 @@ def main(argv: list[str] | None = None) -> None:
             print(f"      {name:22s} {value:10.4g}")
 
     if args.json:
+        document = {
+            "schema_version": 2,
+            "description": "Direct-objective cost of three fixed points (nominal, "
+                           "archived theta, clean pre-v2 baseline) measured with the "
+                           "same acquisition, the same observables and the same "
+                           "objective the pipeline uses.  Research script, no truth() "
+                           "call.",
+            "command": "python research/diagnose_objective.py "
+                       f"--seeds {args.seeds} --obs-set {args.obs_set}",
+            "run": _relative(args.run),
+            "manifest_sha256": _sha256(args.run / "manifest.json"),
+            "observables_document": {
+                "path": _relative(args.observables),
+                "sha256": _sha256(args.observables),
+            },
+            "source_sha256": {name: _sha256(ROOT / name) for name in SOURCES},
+            "reference_artifacts_sha256": {
+                _relative(path): _sha256(path)
+                for _, _, path in CASES if path is not None and path.exists()
+            },
+            "obs_set": args.obs_set,
+            "calibration_seeds": list(seeds),
+            "cases": summary,
+        }
         args.json.parent.mkdir(parents=True, exist_ok=True)
-        args.json.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+        args.json.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n")
         print(f"\nCostes guardados en {args.json}")
 
     print("\nInterpretacion: si el punto archivado domina claramente al actual con "

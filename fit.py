@@ -71,6 +71,13 @@ OBSERVABLE_SETS = {
 # Where each observable lives in the public model's ``observables()``.
 MODEL_INDEX = {"beam_cam_x": 4, "beam_cam_y": 5, "log_magnification": 9,
                "log_envelope_radius": 8, "angle_deg": 10}
+# Quality flags are recorded in the observables document and stay useful as a
+# diagnostic, but they no longer delete entries here.  Deleting them was tried
+# and measured: it removed all three observables of the single setting that
+# excites ``projector_lens_2`` and cost the model stage a factor of 18
+# (6.896.260 -> 380.156 on iteration 0), because the simulated flags are
+# produced by calibrating at the current guess, so the mask became a function
+# of theta.  See docs/INFORME_ANALISIS_Y_HALLAZGOS.md section 5.5.
 # The model reports the grating rotation in radians, measure.py in degrees.
 MODEL_SCALE = {"angle_deg": 180.0 / math.pi}
 
@@ -147,6 +154,53 @@ def measured_vector(observables: dict) -> np.ndarray:
     for i, s in enumerate(observables["shots"]):
         _fill_row(out, i, s, "beam_radius_m")
     return out
+
+
+def measured_angle_reference(observables: dict) -> float | None:
+    """Absolute angle of the first valid real lattice shot."""
+    for shot in observables.get("shots", []):
+        angle = shot.get("angle_deg")
+        if angle is not None:
+            return float(angle)
+    return None
+
+
+def observable_extraction_mode(observables: dict) -> str:
+    """Return the extraction mode, inferring it for legacy documents."""
+    mode = observables.get("extraction_mode")
+    if mode:
+        return str(mode)
+    variants = {
+        int(shot.get("quality", {}).get("n_variants", 0))
+        for shot in observables.get("shots", [])
+        if shot.get("quality", {}).get("n_variants") is not None
+    }
+    variants.discard(0)
+    if variants == {1}:
+        return "fast_single"
+    if variants and max(variants) > 1:
+        return "ensemble_12"
+    return "unknown"
+
+
+def validate_observable_document(observables: dict,
+                                expected: str = "fast_single") -> str:
+    """Require the real observables to come from the expected operator.
+
+    ``expected`` is the extraction mode the observables document is allowed to
+    use.  It is *not* forced to equal the mode the calibration runs in: on
+    practice seed 3 the mismatched pair (12-variant document, fast
+    calibration) gives a markedly better accuracy than the matched one, so
+    the two modes are set independently and both are recorded in the output.
+    """
+    mode = observable_extraction_mode(observables)
+    if mode != expected:
+        raise ValueError(
+            "the observables document uses extraction mode "
+            f"{mode!r}, but {expected!r} was expected; remeasure the run"
+        )
+    return mode
+    return mode
 
 
 def simulated_vector(calibration: dict, shot_ids: list[str], shape: tuple[int, int]) -> np.ndarray:
@@ -534,6 +588,7 @@ def find_observables(run_dir: Path) -> Path:
 def fit_run(run_dir: Path, *, observables_path: Path | None = None,
             iterations: int = 3, seeds: tuple[int, ...] = calibrate.DEFAULT_SEEDS,
             x0: np.ndarray | None = None, workers: int = 1,
+            ensemble: bool = False, observables_mode: str | None = None,
             quiet: bool = False) -> dict[str, Any]:
     run_dir = Path(run_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text())
@@ -545,7 +600,12 @@ def fit_run(run_dir: Path, *, observables_path: Path | None = None,
 
     obs_path = Path(observables_path) if observables_path else \
         find_observables(run_dir)
-    raw = measured_vector(json.loads(obs_path.read_text()))
+    observable_document = json.loads(obs_path.read_text())
+    calibration_mode = "ensemble_12" if ensemble else "fast_single"
+    document_mode = validate_observable_document(
+        observable_document, observables_mode or calibration_mode)
+    raw = measured_vector(observable_document)
+    angle_reference = measured_angle_reference(observable_document)
     usable = np.isfinite(raw[:, 2])
 
     model = NominalModel(level)
@@ -566,8 +626,12 @@ def fit_run(run_dir: Path, *, observables_path: Path | None = None,
         # 1. Calibrate the measurement operator at the current guess: simulate
         #    every setting and push the images through measure.py, so that the
         #    bias of the extractor is cancelled to first order.
-        calib = calibrate.calibrate(run_dir, seeds=seeds, quiet=quiet,
-                                    params={p: float(v) for p, v in zip(names, theta)})
+        calib = calibrate.calibrate(
+            run_dir, seeds=seeds, quiet=quiet,
+            params={p: float(v) for p, v in zip(names, theta)},
+            angle_reference_deg=angle_reference,
+            ensemble=ensemble,
+        )
         sim = simulated_vector(calib, shot_ids, raw.shape)
 
         # 2. Solve for the parameters against the de-biased target.
@@ -599,6 +663,8 @@ def fit_run(run_dir: Path, *, observables_path: Path | None = None,
         "plan_digest": manifest.get("plan_digest"),
         "observables": list(OBSERVABLES),
         "sigma": list(SIGMA),
+        "observables_mode": document_mode,
+        "calibration_mode": calibration_mode,
         "parameters": [f"{n}.{k}" for n, k in names],
         "theta": [float(v) for v in theta],
         "nominal": [float(v) for v in nom],
@@ -635,33 +701,109 @@ DIRECT_FD = 0.1
 DIRECT_STEPS = (0.05, 0.1, 0.15, 0.2, 0.3)
 
 
-def _simulate_task(payload: tuple[str, dict, tuple[int, ...]]) -> np.ndarray:
-    """Worker: push a whole run through the measurement operator at one point."""
-    run_dir, params, seeds = payload
+def _simulate_task(payload: tuple) -> np.ndarray:
+    """Worker: push a whole run through the measurement operator at one point.
+
+    The payload is ``(run_dir, params, seeds, angle_reference)`` or
+    ``(run_dir, params, seeds, angle_reference, ensemble)``; the fifth element
+    selects the extraction operator used on the simulated images and must match
+    the one that produced the real observables.
+    """
+    run_dir, params, seeds, angle_reference = payload[:4]
+    ensemble = bool(payload[4]) if len(payload) > 4 else False
     run_dir = Path(run_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text())
     shot_ids = [r["shot_id"] for r in manifest["images"]]
-    calibration = calibrate.calibrate(run_dir, seeds=seeds, quiet=True, params=params)
+    calibration = calibrate.calibrate(
+        run_dir, seeds=seeds, quiet=True, params=params,
+        angle_reference_deg=angle_reference, ensemble=ensemble,
+    )
     return simulated_vector(calibration, shot_ids, (len(shot_ids), len(OBSERVABLES)))
 
 
+def center_common_mode(residual: np.ndarray, ok: np.ndarray) -> np.ndarray:
+    """Remove the per-observable common mode of a residual matrix.
+
+    ``residual`` is in sigma units and ``ok`` marks the usable rows.  For every
+    observable the mean residual over its usable rows is subtracted, so only
+    the *pattern* across configurations survives.
+
+    Why this exists: the barrier between the archived estimate and the truth is
+    not an arbitrary wall.  Measured along the straight line between them, the
+    signed mean residual of ``log_magnification`` swings to -3.7 sigma, of
+    ``angle_deg`` to +4.4 sigma and of ``log_envelope_radius`` to -2.7 sigma at
+    the midpoint, while it is ~0 at both ends (the truth: -0.06 sigma).  A
+    shift that appears in every configuration at once, and vanishes at the
+    endpoints, is a path artefact of the extraction, not a signature of the
+    parameters.  Absorbing it as a nuisance offset leaves the descent free to
+    walk along the line instead of stopping at the hump.
+
+    The cost is that the common magnification scale loses one degree of
+    freedom; the prior rows still pin it, and the measured common mode at the
+    two endpoints is at most 0.36 sigma, so little real signal is discarded.
+    """
+    out = np.where(ok, residual, 0.0)
+    for j in range(residual.shape[1]):
+        rows = ok[:, j]
+        n = int(rows.sum())
+        if n:
+            # Only the usable rows carry the offset; a row that was not
+            # measured must stay at zero, or it would add a spurious cost.
+            out[rows, j] -= out[rows, j].mean()
+    return out
+
+
 def direct_cost(sim: np.ndarray, raw: np.ndarray, sigma: np.ndarray,
-                usable: np.ndarray, u: np.ndarray) -> tuple[float, float, int]:
+                usable: np.ndarray, u: np.ndarray,
+                required_mask: np.ndarray | None = None,
+                residual_clip: float | None = None,
+                common_mode: bool = False) -> tuple[float, float, int]:
     """(data cost, cost including the prior, number of usable entries).
 
     The data term is ``1/2 ||(simulated - measured)/sigma||^2`` over the
     entries the simulation actually produced; the prior term is ``1/2 ||u||^2``
     in prior sigma, the challenge's own Gaussian prior as extra rows.
+
+    If ``required_mask`` is provided, a candidate that loses any entry of the
+    fixed baseline mask is invalid.  Otherwise it could improve the objective
+    merely by making a high-residual observable disappear.  Gaining an entry is
+    allowed: a newly finite row only ever adds a non-negative term, so it can
+    never be used to lower the cost.  Requiring exact equality instead would
+    reject every step taken near the optimum, where the mask of the baseline
+    itself sits on the edge of a failed extraction.
+
+    ``residual_clip`` bounds the influence of a single entry: the residual is
+    clipped to +/- that many sigma before squaring.  It is the cheap form of a
+    robust loss (winsorising instead of Huber), and it exists because the
+    barrier between the archived estimate and the truth is concentrated in one
+    row whose residual reaches +142 sigma halfway along the line
+    (``research/profile_barrier.py``).  The entry keeps its information -- it is
+    never deleted -- but it stops being able to block every descent.
+
+    ``common_mode`` removes the per-observable common mode of the residuals
+    before the cost is evaluated (see ``center_common_mode``).  It is the second
+    half of the same barrier: the single row that is capped, and the shift that
+    every configuration shares at the midpoint of the path.
     """
     ok = usable & np.isfinite(sim)
+    if required_mask is not None and not np.all(ok[required_mask]):
+        return float("inf"), float("inf"), 0
     r = np.where(ok, (sim - raw) / sigma, 0.0)
+    if common_mode:
+        r = center_common_mode(r, ok)
+    if residual_clip is not None:
+        r = np.clip(r, -residual_clip, residual_clip)
     data = 0.5 * float((r ** 2).sum())
     return data, data + 0.5 * float(u @ u), int(ok.sum())
 
 
 def fit_direct(run_dir: Path, *, theta0: np.ndarray,
+               observables_path: Path | None = None,
                seeds: tuple[int, ...] = (calibrate.DEFAULT_SEEDS[0],),
                iterations: int = 8, workers: int = 16, fd: float = DIRECT_FD,
+               ensemble: bool = False, observables_mode: str | None = None,
+               residual_clip: float | None = None,
+               common_mode: bool = False,
                quiet: bool = False) -> dict[str, Any]:
     """Bounded Gauss-Newton on ``||measured - simulated(theta)||`` itself.
 
@@ -683,7 +825,13 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
     run_dir = Path(run_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text())
     level = manifest.get("level") or "L1"
-    raw = measured_vector(json.loads(find_observables(run_dir).read_text()))
+    obs_path = Path(observables_path) if observables_path else find_observables(run_dir)
+    observable_document = json.loads(obs_path.read_text())
+    calibration_mode = "ensemble_12" if ensemble else "fast_single"
+    document_mode = validate_observable_document(
+        observable_document, observables_mode or calibration_mode)
+    raw = measured_vector(observable_document)
+    angle_reference = measured_angle_reference(observable_document)
     sigma = np.broadcast_to(np.array(SIGMA, dtype=float), raw.shape).copy()
     usable = np.isfinite(raw)
 
@@ -693,13 +841,16 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
     nom, sig, lo, hi = prior_box(model, names)
     lo_u, hi_u = (lo - nom) / sig, (hi - nom) / sig
 
-    def payload(u: np.ndarray) -> tuple[str, dict, tuple[int, ...]]:
+    def payload(u: np.ndarray) -> tuple[str, dict, tuple[int, ...], float | None, bool]:
         theta = np.clip(nom + u * sig, lo, hi)
         return (str(run_dir), {p: float(v) for p, v in zip(names, theta)},
-                tuple(seeds))
+                tuple(seeds), angle_reference, bool(ensemble))
+
+    required_mask: np.ndarray | None = None
 
     def score(sim: np.ndarray, u: np.ndarray) -> tuple[float, float, int]:
-        return direct_cost(sim, raw, sigma, usable, u)
+        return direct_cost(sim, raw, sigma, usable, u, required_mask,
+                           residual_clip=residual_clip, common_mode=common_mode)
 
     u = np.clip((np.asarray(theta0, dtype=float) - nom) / sig, lo_u, hi_u)
     history: list[dict[str, Any]] = []
@@ -709,6 +860,7 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
             return list(pool.map(_simulate_task, [payload(p) for p in points]))
 
         sim = run([u])[0]
+        required_mask = usable & np.isfinite(sim)
         data, best, nvalid = score(sim, u)
         if not quiet:
             print(f"  direct: cost={best:.5g} (data={data:.5g}) "
@@ -720,19 +872,37 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
                 p[j] = min(p[j] + fd, hi_u[j])
                 probes.append(p)
             jsims = run(probes)
-            ok = usable & np.isfinite(sim)
+            # A probe may drop or gain an entry where the extraction is on the
+            # edge; that must not abort the iteration.  Differentiate only on
+            # the rows the baseline and every probe agree on, a subset of
+            # ``required_mask``, so the linearisation can never see a row the
+            # line search would then reject.
+            ok = required_mask.copy()
+            for jsim in jsims:
+                ok &= np.isfinite(jsim)
+            if not np.any(ok):
+                if not quiet:
+                    print(f"  direct it {it}: no Jacobian probe kept a usable "
+                          f"observable; step rejected", flush=True)
+                break
             J = np.zeros(sim.shape + (len(names),))
             for j in range(len(names)):
                 step = probes[j][j] - u[j]
                 if step <= 0:
                     continue
-                good = ok & np.isfinite(jsims[j])
-                J[:, :, j] = np.where(good, (jsims[j] - sim) / step, 0.0)
+                J[:, :, j] = np.where(ok, (jsims[j] - sim) / step, 0.0)
             r = np.where(ok, (sim - raw) / sigma, 0.0)
+            if common_mode:
+                # The step has to see the same objective the line search will
+                # score: the per-observable common mode is a nuisance offset,
+                # not a signature of the parameters.
+                r = center_common_mode(r, ok)
             Jw = (J / sigma[:, :, None]).reshape(-1, len(names))
             precision = Jw.T @ Jw + np.eye(len(names))
             try:
                 delta = -np.linalg.solve(precision, Jw.T @ r.reshape(-1) + u)
+                posterior = np.sqrt(np.clip(np.diag(np.linalg.inv(precision)),
+                                           0.0, None)) * sig
             except np.linalg.LinAlgError:
                 break
             if not np.any(delta):
@@ -758,8 +928,6 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
                           f"cost={best:.5g}", flush=True)
                 break
             alpha, u, sim, data, best, nvalid = chosen
-            posterior = np.sqrt(np.clip(np.diag(np.linalg.inv(precision)),
-                                       0.0, None)) * sig
             history.append({"iteration": it, "cost": best, "cost_data": data,
                             "step_sigma": float(alpha),
                             "max_step_sigma": float(np.max(np.abs(alpha * direction))),
@@ -769,7 +937,44 @@ def fit_direct(run_dir: Path, *, theta0: np.ndarray,
                 print(f"  direct it {it}: cost={best:.5g} data={data:.5g} "
                       f"step={alpha:g} sigma  usables={nvalid}", flush=True)
 
+        # The last Newton posterior was evaluated at the pre-step iterate.
+        # Recompute it at the returned solution so the submitted uncertainty
+        # corresponds to the actual estimate.
+        final_probes = []
+        for j in range(len(names)):
+            point = u.copy()
+            point[j] = min(point[j] + fd, hi_u[j])
+            final_probes.append(point)
+        final_sims = run(final_probes)
+        final_ok = required_mask.copy()
+        for jsim in final_sims:
+            final_ok &= np.isfinite(jsim)
+        if np.any(final_ok):
+            final_jacobian = np.zeros(sim.shape + (len(names),))
+            for j in range(len(names)):
+                step = final_probes[j][j] - u[j]
+                if step <= 0:
+                    continue
+                final_jacobian[:, :, j] = np.where(
+                    final_ok, (final_sims[j] - sim) / step, 0.0
+                )
+            final_jw = (final_jacobian / sigma[:, :, None]).reshape(-1, len(names))
+            final_precision = final_jw.T @ final_jw + np.eye(len(names))
+            try:
+                posterior = np.sqrt(np.clip(
+                    np.diag(np.linalg.inv(final_precision)), 0.0, None
+                )) * sig
+            except np.linalg.LinAlgError:
+                posterior = np.full(len(names), np.nan)
+        else:
+            # Never reuse a finite posterior from the pre-step iterate.
+            posterior = np.full(len(names), np.nan)
+
     theta = np.clip(nom + u * sig, lo, hi)
+    if not np.all(np.isfinite(posterior)):
+        # A failed/empty direct step must not leak NaN into the submission.
+        # The prior is conservative and is later bounded by the calibrated floor.
+        posterior = np.where(np.isfinite(posterior), posterior, sig)
     return {
         "schema_version": SCHEMA_VERSION,
         "run": str(run_dir.resolve()),
@@ -813,6 +1018,24 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--obs", choices=sorted(OBSERVABLE_SETS), default="full",
                         help="observable set: 'core' (3, robust for the model "
                              "iteration) or 'full' (5, for the direct fit)")
+    parser.add_argument("--ensemble", action="store_true",
+                        help="the observables document was extracted with the "
+                             "12-variant ensemble; calibrate the simulated side "
+                             "with the same operator")
+    parser.add_argument("--residual-clip", type=float, default=None,
+                        help="bound the influence of a single entry in the "
+                             "direct objective: clip the residual to +/- this "
+                             "many sigma before squaring (default: no bound)")
+    parser.add_argument("--observables-mode", default=None,
+                        choices=("fast_single", "ensemble_12"),
+                        help="extraction mode of the observables document; "
+                             "declare it when the document and the calibration "
+                             "operator are deliberately different")
+    parser.add_argument("--common-mode", action="store_true",
+                        help="absorb the per-observable common mode of the "
+                             "residuals as a nuisance offset: the shift that "
+                             "every configuration shares at the midpoint of the "
+                             "path between the estimate and the truth")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -831,14 +1054,22 @@ def main(argv: list[str] | None = None) -> None:
             theta0 = np.array([float(model.base[p])
                                for p in parameter_names(model)])
         document = fit_direct(args.run, theta0=theta0,
+                              observables_path=args.observables,
                               seeds=calibrate.DEFAULT_SEEDS[: max(1, args.seeds)],
                               iterations=args.iterations, workers=args.workers,
+                              ensemble=args.ensemble,
+                              observables_mode=args.observables_mode,
+                              residual_clip=args.residual_clip,
+                              common_mode=args.common_mode,
                               quiet=args.quiet)
     else:
         document = fit_run(args.run, observables_path=args.observables,
                            iterations=args.iterations,
                            seeds=calibrate.DEFAULT_SEEDS[: max(1, args.seeds)],
-                           x0=start_theta, workers=args.workers, quiet=args.quiet)
+                           x0=start_theta, workers=args.workers,
+                           ensemble=args.ensemble,
+                           observables_mode=args.observables_mode,
+                           quiet=args.quiet)
     output = args.output or OUTPUT_DIR / f"fit_{args.run.name}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n")

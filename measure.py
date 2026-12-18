@@ -256,12 +256,17 @@ def canonical_angle(angle_deg: float) -> float:
     return (angle_deg + 45.0) % 90.0 - 45.0
 
 
+def unwrap_angle_about(angle: float, reference: float) -> float:
+    """Put an angle on the 90-degree branch nearest to ``reference``."""
+    return float(angle + 90.0 * round((reference - angle) / 90.0))
+
+
 def unwrap_angles(angles: list[float]) -> list[float]:
     """Add multiples of 90 degrees so that every angle stays near the first one."""
     if not angles:
         return []
     reference = angles[0]
-    return [a + 90.0 * round((reference - a) / 90.0) for a in angles]
+    return [unwrap_angle_about(a, reference) for a in angles]
 
 
 def measure_lattice(image: np.ndarray, pixel_size_m: float, *,
@@ -340,7 +345,7 @@ def measure_lattice(image: np.ndarray, pixel_size_m: float, *,
 # ---------------------------------------------------------------------------- shots
 
 
-def measure_shot(record: dict, run_dir: Path, *, ensemble: bool = True) -> dict[str, Any]:
+def measure_shot(record: dict, run_dir: Path, *, ensemble: bool = False) -> dict[str, Any]:
     """Observables of one acquisition record of a manifest."""
     shot = {
         "shot_id": record.get("shot_id"),
@@ -394,7 +399,7 @@ def measure_shot(record: dict, run_dir: Path, *, ensemble: bool = True) -> dict[
     return shot
 
 
-def measure_run(run_dir: str | Path, *, ensemble: bool = True,
+def measure_run(run_dir: str | Path, *, ensemble: bool = False,
                 quiet: bool = True) -> dict[str, Any]:
     """Measure every acquisition of a run and write the observables document."""
     run_dir = Path(run_dir)
@@ -434,6 +439,8 @@ def measure_run(run_dir: str | Path, *, ensemble: bool = True,
         "level": manifest.get("level"),
         "seed": manifest.get("seed"),
         "backend": manifest.get("backend"),
+        "extraction_mode": "ensemble_12" if ensemble else "fast_single",
+        "extraction_variants": 12 if ensemble else 1,
         "grating_period_m": GRATING_PERIOD_M,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "n_shots": len(shots),
@@ -450,12 +457,12 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=Path, help="directory with manifest.json and images/")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--no-ensemble", action="store_true",
-                        help="single analysis variant instead of the median over all of them")
+    parser.add_argument("--ensemble", action="store_true",
+                        help="median over 12 analysis variants (slower diagnostic mode)")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
-    document = measure_run(args.run, ensemble=not args.no_ensemble, quiet=args.quiet)
+    document = measure_run(args.run, ensemble=args.ensemble, quiet=args.quiet)
     output = args.output or OUTPUT_DIR / f"observables_{args.run.name}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n")

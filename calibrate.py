@@ -122,12 +122,43 @@ def median_dicts(items: list[dict]) -> dict:
     return out
 
 
+def unwrap_simulated_angles(settings: list[dict],
+                             reference_deg: float | None = None) -> None:
+    """Put simulated angles on the same 90-degree branch as the real run.
+
+    When the real first valid angle is available, it is the mandatory branch
+    reference.  This remains true even if the first simulated setting failed
+    to calibrate.  Without that reference, the first valid simulation is used
+    as a fallback for standalone calibration.
+    """
+    valid = [(i, float(item["simulated"]["angle_deg"]))
+             for i, item in enumerate(settings)
+             if item.get("simulated", {}).get("angle_deg") is not None]
+    if not valid:
+        return
+    if reference_deg is None:
+        unwrapped = measure.unwrap_angles([angle for _, angle in valid])
+    else:
+        unwrapped = [measure.unwrap_angle_about(angle, float(reference_deg))
+                     for _, angle in valid]
+    for (index, _), angle in zip(valid, unwrapped):
+        simulated = settings[index]["simulated"]
+        simulated["angle_deg"] = float(angle)
+        flags = list(simulated.get("flags") or [])
+        if abs(measure.canonical_angle(float(angle))) > 40.0:
+            if "near_branch" not in flags:
+                flags.append("near_branch")
+        simulated["flags"] = flags
+
+
 # ---------------------------------------------------------------------- main
 
 
 def calibrate(run_dir: Path, *, seeds: tuple[int, ...] = DEFAULT_SEEDS,
               level: str | None = None, quiet: bool = False,
-              params: dict[tuple[str, str], float] | None = None) -> dict[str, Any]:
+              params: dict[tuple[str, str], float] | None = None,
+              angle_reference_deg: float | None = None,
+              ensemble: bool = False) -> dict[str, Any]:
     """Simulate every setting of a run and run ``measure.py`` on the images.
 
     ``params`` moves the hidden parameters of the public model away from their
@@ -135,6 +166,11 @@ def calibrate(run_dir: Path, *, seeds: tuple[int, ...] = DEFAULT_SEEDS,
     call also drops the transfer maps that ``ColumnOracle.__init__`` caches
     before ``NominalModel`` replaces the hidden values, which would otherwise
     make the nominal setting simulate a different column.
+
+    ``ensemble`` selects the extraction operator applied to the *simulated*
+    images.  It has to match the operator that produced the real observables
+    document, otherwise the de-biasing in ``fit.build_target`` subtracts a
+    different operator's bias and leaves a systematic offset in the target.
     """
     manifest = json.loads((run_dir / "manifest.json").read_text())
     level = level or manifest.get("level") or "L1"
@@ -153,7 +189,8 @@ def calibrate(run_dir: Path, *, seeds: tuple[int, ...] = DEFAULT_SEEDS,
             out = model.acquire(exposure_s=float(record.get("exposure_s") or 0.01),
                                 binning=int(record.get("binning") or 4),
                                 seed=seed + 97 * i)
-            got = image_observables(out["image"].astype(float), out["pixel_size_m"])
+            got = image_observables(out["image"].astype(float), out["pixel_size_m"],
+                                    ensemble=ensemble)
             if got is not None:
                 runs.append(got)
         if not runs:
@@ -177,6 +214,8 @@ def calibrate(run_dir: Path, *, seeds: tuple[int, ...] = DEFAULT_SEEDS,
                   f"bias={100 * (math.exp(dm) - 1):+6.2f}%  "
                   f"flags={m_sim['flags']}")
 
+    unwrap_simulated_angles(settings, angle_reference_deg)
+
     return {
         "schema_version": SCHEMA_VERSION,
         "run": str(run_dir.resolve()),
@@ -184,6 +223,7 @@ def calibrate(run_dir: Path, *, seeds: tuple[int, ...] = DEFAULT_SEEDS,
         "seed": manifest.get("seed"),
         "plan_digest": manifest.get("plan_digest"),
         "calibration_seeds": list(seeds),
+        "extraction_mode": "ensemble_12" if ensemble else "fast_single",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "n_settings": len(settings),
         "settings": settings,
@@ -196,11 +236,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--seeds", type=int, default=len(DEFAULT_SEEDS),
                         help="number of simulated images per setting")
+    parser.add_argument("--ensemble", action="store_true",
+                        help="extract with the 12-variant ensemble operator "
+                             "(must match the real observables document)")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
     seeds = DEFAULT_SEEDS[: max(1, args.seeds)]
-    document = calibrate(args.run, seeds=seeds, quiet=args.quiet)
+    document = calibrate(args.run, seeds=seeds, quiet=args.quiet,
+                         ensemble=args.ensemble)
     output = args.output or OUTPUT_DIR / f"calibration_{args.run.name}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n")

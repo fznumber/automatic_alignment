@@ -167,6 +167,8 @@ def test_measure_run_writes_a_document(tmp_path):
     assert document["n_shots"] == 2
     assert document["n_ok"] == 2
     assert document["grating_period_m"] == measure.GRATING_PERIOD_M
+    assert document["extraction_mode"] == "fast_single"
+    assert document["extraction_variants"] == 1
     assert document["magnification_range"][0] > 0
     assert len(document["shots"][0]["beam_cam_m"]) == 2
 
@@ -209,14 +211,19 @@ def test_practice_run_smoke():
     assert document["n_ok"] == 37, document["flags"]
 
     shots = document["shots"]
-    assert all(s["flags"] == [] or s["shot_id"].endswith("016-a0") for s in shots)
+    assert all("few_variants" in s["flags"] for s in shots)
+    assert all(
+        set(s["flags"]) <= {"few_variants", "near_nyquist", "no_second_order", "unstable"}
+        and (s["shot_id"].endswith("016-a0") or set(s["flags"]) == {"few_variants"})
+        for s in shots
+    )
     for shot in shots:
         assert 200.0 < shot["magnification"] < 5000.0
         assert shot["period_sigma_m"] > 0
         assert shot["beam_radius_m"] > 0
         # angular continuity: every direction stays within 45 degrees of the first
         assert abs(shot["angle_deg"] - shots[0]["angle_deg"]) < 45.0
-        assert shot["quality"]["n_variants"] >= 3
+        assert shot["quality"]["n_variants"] == 1
 
     # the same lens stepped in opposite directions moves magnification apart
     by_label = {s["label"]: s for s in shots}

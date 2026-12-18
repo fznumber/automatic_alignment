@@ -49,6 +49,16 @@ export MLM3_CHALLENGES="${_MLM3_ROOT}"
 export PYTHONPATH="${_MLM3_ROOT}:${_EDMORE_ROOT}/vendor/talos-twin:${_EDMORE_ROOT}/vendor/emtwin:${_SOLUTION_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
 export NUMBA_CACHE_DIR="${_SOLUTION_DIR}/.cache/numba"
 export MPLCONFIGDIR="${_SOLUTION_DIR}/.cache/matplotlib"
+# The fit and the direct stage fan out over a process pool.  OpenBLAS would
+# otherwise start one thread per core *inside* every worker (39 threads each
+# on this machine), which oversubscribes the box by an order of magnitude and
+# slows the runs down several times over.
+export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+export NUMBA_NUM_THREADS=1
+export OMP_WAIT_POLICY=PASSIVE
 mkdir -p "${NUMBA_CACHE_DIR}" "${MPLCONFIGDIR}"
 
 echo "Entorno automatic_alignment activo: ${VIRTUAL_ENV}"

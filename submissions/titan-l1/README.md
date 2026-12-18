@@ -1,0 +1,83 @@
+# Submission — Team Tilcayos · Challenge 2.4 “Titan column, level 1”
+
+ML in Microscopy Hackathon 3 · 18 hidden parameters of the projection system of a
+Titan 300 TEM column · code: <https://github.com/fznumber/automatic_alignment>
+
+| Deliverable | File |
+|---|---|
+| Two-page scientific document (A4 PDF) | [`document/tilcayos-titan-column-L1.pdf`](document/tilcayos-titan-column-L1.pdf) (source: `document/document.html`) |
+| Video, 125 s, 1080p, English voice, soft subtitles | [`video/tilcayos-titan-column-L1.mp4`](video/tilcayos-titan-column-L1.mp4) |
+| Subtitles and narration script | [`video/tilcayos-titan-column-L1.srt`](video/tilcayos-titan-column-L1.srt), [`video/script.md`](video/script.md) |
+| Challenge submission JSON (practice seed 3) | [`submission_L1_seed3.json`](submission_L1_seed3.json) |
+| Identifiability map | [`identifiability_L1.json`](identifiability_L1.json) |
+| Multi-seed results (3 practice seeds) | [`results.json`](results.json) |
+| Ensemble members and median of every seed | [`members/`](members/) |
+| Figures | [`figures/`](figures/) |
+| Integrity manifest | [`MANIFEST.sha256`](MANIFEST.sha256) |
+
+## Results
+
+The same frozen protocol on three practice seeds (official score = 0.6·accuracy + 0.4·interval):
+
+| Practice seed | Nominal design | Median of 4 fits | **Submitted (median + shrinkage)** | Accuracy |
+|---|---:|---:|---:|---:|
+| 3 | 0.414 | 0.584 | **0.578** | 0.537 |
+| 777 | 0.470 | 0.294 | 0.429 | 0.361 |
+| 5 | 0.398 | 0.206 | 0.378 | 0.291 |
+| **Mean** | 0.427 | 0.361 | **0.461** | 0.396 |
+
+The official scorer confirms seed 3:
+
+```text
+$ python -m mlm3.column_oracle.score submissions/titan-l1/submission_L1_seed3.json
+score 0.578  (accuracy 0.537, interval 0.639)
+```
+
+**Honest reading.** The mean is +0.034 above the nominal design, but the gain comes from
+seed 3; on seeds 777 and 5 the protocol is below the nominal. With three seeds the gain is
+not statistically significant. Without the shrinkage towards the prior the method is worse
+than submitting the design (0.361 against 0.427).
+
+## Identifiability map
+
+The verdicts come from the Fisher information of our design and our measurements (37
+settings × 5 extracted observables, official noise model; CRB/prior σ < 0.1 well, 0.1–1
+coarse, > 1 not). The 12 lens parameters are **well** identified. Position and gain of
+both image deflectors are **coarse**, because a deflector moves the beam by
+*gain × lever arm to the detector*, so the two quantities are nearly degenerate when only the
+beam centre is measured. With the organisers’ 12 idealised observables the same design
+gives all 18 parameters as “well”, which matches the reference.
+
+Identifiability is not the same as accuracy. Our realised errors, up to about 2σ_prior,
+exceed the local CRB by one to two orders of magnitude. This points to multimodality
+and/or mismatch between the public model and the hidden column, not to missing
+information (see the document, Sec. 3 and 5).
+
+## Reproduce
+
+```bash
+./scripts/setup.sh                      # pinned MLM3_Challenges + EDMORE, .venv
+source activate.sh
+./run_pipeline.sh L1 3                  # 37 acquisitions, ≈3 h; writes outputs/submission_L1_seed3.json
+./run_pipeline.sh L1 <seed> server      # against the official evaluation server
+
+# offline tables, figures and deliverables (practice seeds, reads truth() for scoring only)
+python research/deliverable_results.py --json submissions/titan-l1/results.json
+python submissions/titan-l1/make_figures.py      # needs outputs/run_L1_seed3 (acquire.py)
+python submissions/titan-l1/video/build_video.py # needs network for the TTS voice
+```
+
+The production path (`acquire.py`, `measure.py`, `calibrate.py`, `fit.py`,
+`ensemble_members.py`, `aggregate_candidates.py`, `submit.py`) never calls `truth()`.
+`truth()` appears only in the offline scoring of practice seeds (`validate.py`,
+`research/`). The compliance audit is in [`../../docs/AUDITORIA_REGLAS.md`](../../docs/AUDITORIA_REGLAS.md).
+The full analysis log (in Spanish) is in
+[`../../docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](../../docs/INFORME_ANALISIS_Y_HALLAZGOS.md).
+
+## Attribution
+
+Harness and scorer: [`christophys/MLM3_Challenges`](https://github.com/christophys/MLM3_Challenges).
+Column model and twin: [`ben-mengz/EDMORE`](https://github.com/ben-mengz/EDMORE) (`emtwin`, Apache-2.0).
+The video narration uses the Microsoft Edge neural voice `en-US-AndrewNeural` through `edge-tts`.
+The physics wording was reviewed by the team’s TEM advisor. Statements marked “not verified”
+in the document remain hypotheses.

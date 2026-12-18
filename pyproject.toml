@@ -25,9 +25,12 @@ dev = ["pytest>=8.0", "ipython>=8.0"]
 [tool.setuptools]
 py-modules = [
   "acquire",
+  "aggregate_candidates",
   "calibrate",
   "check_env",
   "design",
+  "diagnose_observables",
+  "ensemble_members",
   "fit",
   "measure",
   "submit",

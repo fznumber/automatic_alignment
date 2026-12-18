@@ -129,11 +129,24 @@ def run_plan(column: Any, plan: dict, output_dir: str | Path, *,
              seed: int | None = None, overwrite: bool = False,
              limit_settings: int | None = None, quiet: bool = False,
              server_info: dict | None = None) -> dict:
-    """Apply and acquire a plan. Returns the persisted manifest."""
+    """Apply and acquire a plan. Returns the manifest of this invocation.
+
+    When the run acquires nothing, the manifest *file* is left byte for byte
+    as it was found (see ``original_bytes`` above); what is returned then
+    describes this invocation.
+    """
     validate_plan(plan)
     output_dir = Path(output_dir)
     digest = plan_digest(plan)
     manifest = _prepare_manifest(output_dir, plan, digest, overwrite)
+    manifest_path = output_dir / "manifest.json"
+    # Keep the bytes and the image list of the manifest we found: a resume that
+    # acquires nothing must leave the file *byte for byte* alone.  The manifest
+    # hash is part of the provenance of the research artifacts, and a timestamp
+    # must not be enough to invalidate it.
+    original_bytes = manifest_path.read_bytes() if manifest_path.exists() else None
+    original_images = list(manifest.get("images", []))
+    original_status = manifest.get("status")
 
     if backend == "server":
         identity = dict(server_info) if server_info else server_identity(column, plan["level"])
@@ -175,12 +188,12 @@ def run_plan(column: Any, plan: dict, output_dir: str | Path, *,
     })
     images_dir = output_dir / "images"
     images_dir.mkdir(parents=True, exist_ok=True)
-    manifest_path = output_dir / "manifest.json"
 
     manifest["images"] = []
     acquired_this_run = 0
     processed_settings = 0
 
+    keep_original = False
     try:
         for setting in settings:
             prepare_setting(column, setting)
@@ -239,8 +252,22 @@ def run_plan(column: Any, plan: dict, output_dir: str | Path, *,
         manifest["status"] = "interrupted"
         raise
     finally:
-        manifest["completed_at"] = _utc_now()
-        _atomic_json(manifest, manifest_path)
+        unchanged = (acquired_this_run == 0
+                     and original_bytes is not None
+                     and manifest["images"] == original_images
+                     and original_status == "completed"
+                     and manifest.get("status") == "completed")
+        if unchanged:
+            keep_original = True
+        else:
+            manifest["completed_at"] = _utc_now()
+            _atomic_json(manifest, manifest_path)
+    if keep_original:
+        # Nothing was acquired and the run is complete: the manifest on disk is
+        # still the right one, unchanged.  What is returned describes *this*
+        # invocation (``acquired_this_run`` = 0), the file keeps describing the
+        # acquisition that actually took the images.
+        return manifest
     return manifest
 
 

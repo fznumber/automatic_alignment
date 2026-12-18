@@ -253,6 +253,77 @@ regresión (`test_server_identity_comes_from_the_server`).
   `MPLCONFIGDIR`.
 * `check_env.py` verifica versiones, la presencia del harness y los commits.
 
+### 4.8 Auditoría del protocolo de mediana (R4) — medir no es seleccionar
+
+El protocolo vigente (15-dic) entrega la **mediana componente a componente** de N
+candidatos independientes en vez de un único candidato. Como el mecanismo es
+«combinar, no elegir», su cumplimiento no se deduce de la arquitectura sino
+que tiene que auditarse explícitamente.
+
+#### 4.8.1 Qué autoriza el enunciado
+
+`truth()` **es una llamada pública del enunciado**, no un estado interno. En la
+tabla «what your solution may call» del README oficial de `titan_column_L1`:
+
+> | `truth()` | | practice seeds (< 1000) only: the hidden values |
+
+El párrafo de *Rules* del enunciado prohíbe exactamente dos cosas —leer el
+estado interno del oráculo y superar 3000 adquisiciones por semilla—, y
+`truth()` no está entre ellas. El **notebook de ejemplo de los propios
+organizers** puntúa con `truth = col.truth()  # practice seeds only`.
+
+En las semillas de evaluación el uso es imposible por construcción, no por
+disciplina:
+
+```python
+# EDMORE/vendor/talos-twin/tem_twin3/column_oracle/oracle.py:449
+def truth(self, allow: bool = False) -> dict:
+    if self.seed >= 1000 and not allow:
+        raise PermissionError("truth is only available for practice seeds (< 1000)")
+```
+
+El servidor solo habilita `allow=True` con `--allow-truth` (flag de los
+organizers). No hay atajo: en una semilla oculta la llamada **lanza excepción**.
+
+#### 4.8.2 La línea que hay que respetar
+
+| Uso de la verdad | Veredicto | Fundamento |
+|---|---|---|
+| **Evaluar** una corrida en una semilla de práctica | Permitido | Es lo que hace el notebook oficial; es el único feedback posible |
+| **Ajustar hiperparámetros** en prácticas y congelarlos | Permitido | Uso estándar de un conjunto de validación |
+| **Elegir el θ que se entrega** comparando candidatos con `truth()` | **Prohibido** | «la selección debe ser por holdout; `truth()` sólo mide *después* de congelar el criterio» (§14, P2, del informe consolidado) |
+| **Reajustar el criterio por semilla** | **Prohibido** | Sería verdad-dependiente por puerta de atrás |
+
+#### 4.8.3 Cómo el protocolo actual cumple cada punto
+
+| Punto | Mecanismo | Comprobación |
+|---|---|---|
+| La combinación no lee la verdad | `aggregate_candidates.py` no importa `truth()`; solo calcula medianas | `test_production_never_reads_the_hidden_truth`, `test_the_production_chain_never_reaches_the_truth` (alcanzabilidad transitiva) |
+| Los miembros no se eligen con la verdad | El conjunto de miembros lo fija el **protocolo** (operador × conjunto de observables × semillas de calibración), no su accuracy | `ensemble_members.py` recibe la lista de miembros por argumento, sin campo de accuracy |
+| El σ no depende de la semilla | `σ = max(0,5·σ_p, 0,2·spread)` es una regla fija; el spread del ensemble **no** correlaciona con el error (r = −0,084) | `aggregate_candidates.py`; barrido en §6.14 del informe consolidado |
+| El desajuste de extractores es explícito, nunca silencioso | El documento de observables declara su `extraction_mode`; `fit.fit_run` rechaza un documento cuyo modo no sea el esperado, y registra por separado `observables_mode` y `calibration_mode` | `test_observable_document_mode_must_match_the_calibration_operator`, `test_fit_run_records_both_extraction_modes` |
+| La verdad solo se alcanza en diagnóstico | `validate.py` y `research/*` con guarda `seed < 1000`; `run_pipeline.sh` no invoca ni `validate.py` ni `research/` | `test_truth_is_confined_to_practice_tools`, `test_production_never_imports_validate`, `test_production_never_imports_research_code` |
+
+#### 4.8.4 Lo que se declara al entregar
+
+> El criterio (mediana de N miembros independientes; σ = 0,5 σ_p) se calibró en
+> la semilla de práctica 3 y se congeló antes de abrir las semillas de
+> reserva. La inferencia no lee la verdad oculta en ninguna ruta de código, y
+> la entrega no es el resultado de comparar candidatos con `truth()`.
+
+#### 4.8.5 El precedente que hay que dejar claro
+
+El artefacto histórico de **0,538 se seleccionó con `validate.py`**: se
+generaron muchas corridas y se eligió la mejor puntuando contra la verdad de
+la semilla 3. Es un procedimiento válido para el leaderboard de práctica, pero
+**no demuestra que un estimador automático funcione en semillas ocultas** —
+por eso el README afirma desde el principio que «el 0,538 no lo regenera el
+pipeline actual».
+
+El protocolo de mediana cubre exactamente ese hueco: **no elige, combina**, así
+que no necesita la verdad para decidir. Esa es la diferencia entre el 0,538
+histórico y el 0,569 vigente.
+
 ---
 
 ## 5. Incidencias detectadas y corregidas
@@ -270,14 +341,22 @@ regresión (`test_server_identity_comes_from_the_server`).
 ## 6. Lo que sigue abierto (no es un incumplimiento)
 
 Estos puntos son **de calidad y de reproducibilidad**, no de cumplimiento; están
-desarrollados en [`ANALISIS_ESTRATEGIA_GANADORA.md`](ANALISIS_ESTRATEGIA_GANADORA.md):
+desarrollados en [`ANALISIS_ESTRATEGIA_GANADORA.md`](ANALISIS_ESTRATEGIA_GANADORA.md) y consolidados en [`INFORME_ANALISIS_Y_HALLAZGOS.md`](INFORME_ANALISIS_Y_HALLAZGOS.md):
 
 1. **Baseline reproducible.** El artefacto de 0,538 no lo regenera el pipeline
-   actual (~0,43). Es la prioridad P0 de la estrategia.
-2. **Extractor unificado.** `measure.measure_run()` usa el ensemble de 12
-   variantes y `calibrate.image_observables()` usa una sola, y la continuidad
-   angular sólo se aplica a las observaciones reales: la calibración estima el
-   sesgo de otro operador distinto del que generó los datos.
+   actual. La ejecución limpia vigente llega a accuracy **0,3288** en la etapa
+   de modelo `core` (era 0,1151 con `BLOCKED_FLAGS`, retirado el 15-dic) y
+   0,2926 en la etapa `full`; el 0,5203 archivado sigue sin regenerarse por una
+   sola corrida, pero **el protocolo de mediana de cinco miembros lo supera**
+   (§4.8). *Corrección del 16-dic:* la etapa directa, con la guarda de máscara
+   ya corregida, **vuelve a aceptar pasos** desde el θ de modelo (87.829 →
+   43.638 en el primer paso, accuracy 0,4098 → 0,4171): el «no acepta ningún
+   paso» era un artefacto del bug de máscara. Dos palancas abiertas: el
+   documento de observables histórico (arranque 380.156 → 102.822) y la barrera
+   concentrada al 81,7 % en una sola entrada.
+2. **Extractor unificado.** La v3 usa la misma variante rápida en datos reales
+   y simulados y ancla la rama angular simulada a una referencia real; queda
+   medir su efecto multiseed y repetir el baseline.
 3. **Búsqueda global, observables adicionales e incertidumbre calibrada** por
    familia (P2–P4).
 4. **Validación en semillas no usadas** (P5).
@@ -289,17 +368,26 @@ la puntuación.
 
 ## 7. Trazabilidad automatizada
 
-`tests/test_compliance.py` (36 comprobaciones, en CI) cubre:
+`tests/test_compliance.py` (57 comprobaciones, en CI) cubre:
 
 | Grupo | Comprobaciones |
 |---|---|
 | R4 — verdad oculta | La producción no llama `truth()`; `truth()` sólo aparece en `validate.py`, `research/` y el propio test; la producción no importa `validate.py`; `validate.py` aborta con semillas ≥ 1000 |
+| R4 — protocolo de mediana | El agregador no lee la verdad, no importa código de práctica y **combina** en vez de seleccionar (`tests/test_aggregate_candidates.py`, 11 comprobaciones) |
 | R2 — superficie pública | Todos los métodos invocados sobre la columna pertenecen a la API pública **implementada por `ColumnClient`** del harness oficial; ningún módulo de producción toca atributos internos del oráculo |
 | R3 — modelo propio | `calibrate.py` y `fit.py` importan `NominalModel` del helper oficial; ninguno importa el módulo interno del oráculo; el modelo tiene `seed == 0` y valores nominales públicos |
 | R1 — presupuesto | Todas las combinaciones de plan de los tres niveles quedan por debajo de 3000 adquisiciones; el modo servidor aborta si no cabe |
 | R5/R6 — entrega | Esquema exacto, 18 parámetros con `[valor, sigma]`, veredictos válidos, y puntuación con el scorer oficial (regresión del 0,538) |
 | Harness | `mlm3.column_oracle` **es** el mismo objeto que `tem_twin3.column_oracle`; el diseño de referencia es el de los organizadores (37 ajustes) |
 | Servidor | La identidad viene del servidor; el nivel se valida; el presupuesto se respeta |
+
+**Alcance auditado.** Todo `*.py` de la raíz se considera producción y se audita,
+salvo `validate.py`. Como `aggregate_candidates.py` y `ensemble_members.py` son
+ahora parte del pipeline (`run_pipeline.sh` los invoca), han **salido de
+`research/`** a la raíz: así heredan automáticamente las comprobaciones de
+ausencia de `truth()`, de no importación de `validate.py` y de no importación
+de `research/`, y quedan cubiertos por
+`test_the_production_chain_never_reaches_the_truth`.
 
 CI (`.github/workflows/tests.yml`): `pytest tests -q` + el scorer oficial sobre
 la entrega de práctica archivada.
@@ -314,11 +402,29 @@ la entrega de práctica archivada.
   automático ha congelado una decisión, y únicamente en semillas de práctica
   (`seed < 1000`), que es el rango que el propio oráculo expone.
 * No se seleccionan candidatos de producción con `truth()`.
+* **El protocolo vigente no selecciona: combina.** La entrega es la mediana
+  componente a componente de N candidatos independientes, calculada por
+  `aggregate_candidates.py`, que no importa `truth()`; el conjunto de
+  miembros lo fija el protocolo (operador de extracción × conjunto de
+  observables × semillas de calibración), nunca su accuracy.
+* **El criterio se calibra en prácticas y se congela.** El suelo de
+  σ = 0,5 σ_p se ajustó con la verdad de la semilla 3 y no se reajusta por
+  semilla; el óptimo es ancho (0,45–0,60 σ_p dan 0,563–0,569), así que no es
+  un ajuste de filo. La desviación típica entre estimadores (el *spread* del
+  ensemble) no predice el error (r = −0,084) y por eso no se usa como error
+  por parámetro.
+* **El artefacto histórico de 0,538 sí se seleccionó con `validate.py`.** Se
+  declara explícitamente: es una selección fuera de línea válida para
+  diagnóstico de práctica, y por eso no se presenta como resultado del
+  pipeline. El 0,569 vigente se diferencia precisamente en que su mecanismo no
+  necesita la verdad para decidir (§4.8).
 * El mapa de identificabilidad se recalcula con el Fisher oficial sobre el
   diseño de referencia, no con respuestas ajenas.
 * Este documento **no** afirma que la solución sea ganadora: afirma que es
   conforme a las reglas y que su puntuación generaliza o no, es una cuestión
-  empírica abierta (§6).
+  empírica abierta (§6). En particular, el protocolo de mediana está validado
+  en **una sola semilla** (la 3); la validación en la semilla 777 está en
+  curso y la semilla 5 es obligatoria antes de declararlo ganador.
 
 ---
 

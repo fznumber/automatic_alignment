@@ -4,6 +4,10 @@
 > `automatic_alignment` conserva esta guía como documentación técnica y usa el API oficial
 > `mlm3.column_oracle`. Para instalación y ejecución actualizadas, consulta el
 > [`README.md`](../README.md) de la raíz.
+>
+> **Aviso:** el score 0,538 es un artefacto histórico seleccionado fuera de línea y el
+> pipeline actual no lo regenera. La línea base, las carencias del extractor y el plan
+> vigente están en [`ANALISIS_ESTRATEGIA_GANADORA.md`](ANALISIS_ESTRATEGIA_GANADORA.md).
 
 Solución incremental para el reto **Challenge 2.4: reverse engineering of the microscope column** de EDMORE.
 
@@ -194,7 +198,7 @@ Observables por adquisición (unidades del propio archivo, sin convertir a magni
 - `period_m` / `angle_deg`: periodo y dirección de la red de la imagen (FFT con detector de **par de picos**: ángulo 65–115°, razón de periodo ≤1,25 y bonificación por segundo orden).
 - `magnification`: `period_m / GRATING_PERIOD_M`; los dos vectores de red se miden por separado y su discrepancia entra en la calidad.
 - `uncertainties`: 1σ de cada observable; `quality`: número de periodos visibles, potencia del segundo orden, razón de ortogonalidad; `flags`: `near_nyquist`, `no_second_order`, `unstable`, `few_variants`, `non_orthogonal`.
-- `--no-ensemble`: usa una sola variante de análisis en vez de la mediana de todas (por defecto la mediana, que es la que reduce la varianza).
+- La guía histórica usaba `--no-ensemble`; en la implementación v3 el modo rápido de una variante es el predeterminado y `--ensemble` activa la mediana de 12 variantes solo como diagnóstico.
 
 Convención de ángulo: `atan2(-ky, kx)` en grados, comparable **módulo 90°**. Frente a la rotación paraxial hay un offset constante ≈ −13° (orientación intrínseca de la red): se comparan diferencias, no valores absolutos.
 

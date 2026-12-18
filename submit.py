@@ -32,12 +32,23 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--floor", type=float, default=0.0,
                         help="minimum claimed sigma, in prior sigma")
     parser.add_argument("--team", default="automatic_alignment")
+    parser.add_argument("--identifiability", type=Path, default=None,
+                        help="JSON {parameter: well|coarse|not}; defaults to "
+                             "the Fisher verdicts of the design")
     args = parser.parse_args(argv)
 
     document = json.loads(args.fit.read_text())
     out = args.out or args.fit.with_name(
         f"submission_{document['level']}_seed{document['seed']}.json")
-    fit.submission(document, out, team=args.team, floor=args.floor)
+    verdicts = None
+    if args.identifiability is not None:
+        verdicts = json.loads(args.identifiability.read_text())
+        unknown = set(verdicts) ^ set(document["parameters"])
+        bad = {v for v in verdicts.values()} - {"well", "coarse", "not"}
+        if unknown or bad:
+            raise SystemExit(f"bad identifiability map: {sorted(unknown)} {sorted(bad)}")
+    fit.submission(document, out, team=args.team, floor=args.floor,
+                   identifiability=verdicts)
 
     names = document["parameters"]
     values = document["theta"]

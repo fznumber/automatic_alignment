@@ -89,6 +89,38 @@ def test_resume_does_not_reacquire_existing_images(tmp_path):
     assert len(manifest["images"]) == 37
 
 
+def test_a_resume_that_acquires_nothing_leaves_the_manifest_byte_identical(tmp_path):
+    """The manifest hash is part of the provenance of the research artifacts.
+
+    A resume that acquires nothing must not rewrite the file: a new
+    ``completed_at`` would invalidate the hash of every artifact that cites
+    the manifest, without the data having changed at all.
+    """
+    plan = build_plan("L1")
+    output = tmp_path / "run"
+    acquire.run_plan(FakeOracle(), plan, output, quiet=True)
+    before = (output / "manifest.json").read_bytes()
+
+    acquire.run_plan(FakeOracle(), plan, output, quiet=True)
+
+    assert (output / "manifest.json").read_bytes() == before
+
+
+def test_a_resume_that_acquires_something_does_rewrite_the_manifest(tmp_path):
+    plan = build_plan("L1")
+    output = tmp_path / "run"
+    acquire.run_plan(FakeOracle(), plan, output, quiet=True)
+    before = (output / "manifest.json").read_bytes()
+
+    # Remove one image from disk: the resume has to acquire it again.
+    manifest = json.loads(before.decode())
+    missing = manifest["images"][0]["path"]
+    (output / missing).unlink()
+    acquire.run_plan(FakeOracle(), plan, output, quiet=True)
+
+    assert (output / "manifest.json").read_bytes() != before
+
+
 def test_plan_change_requires_overwrite(tmp_path):
     output = tmp_path / "run"
     acquire.run_plan(FakeOracle(), build_plan("L1"), output, quiet=True)

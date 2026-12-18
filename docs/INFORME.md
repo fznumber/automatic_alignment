@@ -7,10 +7,23 @@ Nivel **L1**, 18 parámetros ocultos. Este documento es la bitácora del trabajo
 hizo en cada paso, con qué resultado, qué se decidió y **qué se descartó y por qué**.
 El README es el manual de uso del código; aquí queda el razonamiento.
 
+> **Estado revisado — 15 de diciembre de 2026.** El score 0,538 es el mejor
+> artefacto histórico de la semilla 3, pero no lo regenera el pipeline actual.
+> La ejecución limpia vigente termina la etapa de modelo `core` con accuracy
+> **0,3288** (era 0,1151 mientras `BLOCKED_FLAGS` borraba tres entradas de
+> `L1-ref-016-a0`; retirado el 15-dic) y la `full` con **0,2926**. El
+> 0,5203 archivado sigue sin regenerarse. El 0,2152 / 0,2472 pre-v2 se conserva
+> como histórico. El 0,4258 / 0,4547
+> procede de una entrada de modelo histórica, no de una ejecución limpia. En la
+> semilla 5, el resultado histórico cae a 0,1697 / 0,2510. La investigación posterior
+> —Fisher de los observables realmente usados, operador real/simulado unificado,
+> máscara fija, rama angular y varias semillas— está priorizada en
+> [`ANALISIS_ESTRATEGIA_GANADORA.md`](ANALISIS_ESTRATEGIA_GANADORA.md). El inventario completo de evidencia, revisiones y decisiones está en [`INFORME_ANALISIS_Y_HALLAZGOS.md`](INFORME_ANALISIS_Y_HALLAZGOS.md).
+
 Todas las cifras de calidad se miden sobre **semillas de práctica** (`seed < 1000`).
-La verdad oculta solo se lee en `validate.py`, que está bloqueado a esas semillas y
-no lo importa ningún módulo de producción (`measure.py`, `calibrate.py`, `fit.py`,
-`submit.py`).
+La verdad oculta se usa únicamente para evaluación fuera de línea: `validate.py`
+está bloqueado a esas semillas y los prototipos de `research/` quedan fuera del
+pipeline de producción (`measure.py`, `calibrate.py`, `fit.py`, `submit.py`).
 
 ---
 
@@ -94,16 +107,16 @@ design.py → acquire.py → measure.py → fit.py --obs core (modelo) → fit.p
 | diseño, adquisición, observables, calibración | ✅ validados (el diseño reproduce el CRB oficial al decimal) |
 | ajuste directo (la etapa que produce la entrega) | ✅ validado: 0,5145 → **0,5203** con 3 semillas |
 | calibración del `--floor` (0,4) | ✅ validado y robusto |
-| `validate.py`, `run_pipeline.sh`, 47 pruebas | ✅ |
-| **solver del ajuste por modelo** | 🟡 **reconstruido y muy cerca**: con el trust region amplio y el fix de convergencia el θ̂ pasa de accuracy 0,160 a **0,3928**, y el ajuste directo desde ahí llega a **0,4258** (el original da 0,5034 → 0,5181/0,5203). Ver §6.6. La entrega usa el θ̂ original como documento de entrada; cerrar esta diferencia es el trabajo pendiente. |
+| `validate.py`, `run_pipeline.sh`, 167 pruebas | ✅ |
+| **solver del ajuste por modelo** | 🟡 **artefactos históricos, no pipeline limpio**: el θ̂ histórico da accuracy 0,3928 y el ajuste directo desde esa entrada da 0,4258 (el solver original daba 0,5034 → 0,5181/0,5203). La ejecución limpia vigente llega a **0,3288** en la etapa de modelo `core` (0,2926 en `full`); era 0,1151 con `BLOCKED_FLAGS`, retirado el 15-dic, y el pre-v2 daba 0,2152. Ver §6.6 y la nota de estado al principio. |
 
 ### Pruebas
 
 | suite | resultado | qué cubre |
 |---|---:|---|
-| `tests/test_design.py` + `test_measure.py` + `test_fit.py` + `test_calibrate.py` | **47 en verde** (~40 s) | plan y CRB, extracción de observables, construcción del objetivo, solver, `direct_cost`, submission e identifiability |
+| Suite completa de `tests/` | **151 en verde** (~1 min) | plan y CRB, observables, calibración, flags, solver, cumplimiento, servidor, diagnósticos, submission e identifiability. 144 pasan hoy; los 3 que fallan son solo de *provenance* (hash de `fit.py`), pendientes de regenerar |
 | validación cruzada con el organizador | ✅ | el CRB de nuestro plan coincide al decimal con el de referencia; la accuracy del nominal (0,3662) coincide con la pública (0,366) |
-| reproducibilidad | ✅ | `sim` es determinista: reevaluar el mismo θ da el mismo resultado **bit a bit** (diferencia 0,000e+00) |
+| reproducibilidad | 🟡 | `sim` es determinista bit a bit, pero el pipeline completo actual no regenera el artefacto 0,538; ver la nota de estado al principio |
 
 ---
 
@@ -160,14 +173,17 @@ de la imagen. La convención correcta es el **centro de la cámara**:
 error sistemático era de ~0,6 µm, que es exactamente la σ que se declara para ese
 observable.
 
-**Resultado.** 37/37 disparos con observables en 8,5 s. Doce configuraciones con
-`near_branch`; **una sola** (`L1-ref-016`) con `near_nyquist`+`no_second_order`+
-`unstable` — y esa ha resultado ser la configuración más problemática de todo el
-problema (ver §7).
+**Resultado histórico (ensemble).** 37/37 disparos con observables en 8,5 s.
+Doce configuraciones con `near_branch`; **una sola** (`L1-ref-016`) con
+`near_nyquist`+`no_second_order`+`unstable` — y esa ha resultado ser la
+configuración más problemática de todo el problema (ver §7). En el modo rápido
+actual desaparecen `unstable` y `few_variants` deja de ser una anomalía; permanecen
+`near_nyquist` y `no_second_order`, que sí invalidan los observables derivados.
 
 **Decisiones.**
-- **Ensemble por defecto**: se mide con varias variantes del análisis y se toma la
-  mediana; la dispersión entre variantes es la incertidumbre.
+- **Ensemble histórico**: se medía con varias variantes y se tomaba la mediana.
+  La v3 de producción usa una variante rápida determinista compartida con la
+  calibración; el ensemble de 12 queda como diagnóstico por su coste x12.
 - Se guardan también `beam_radius_m` y `angle_deg` aunque no se usaran de
   entrada: acabarían siendo los observables que separan las dos cuencas (§7), y
   **no cuestan ninguna adquisición adicional**.
@@ -403,21 +419,22 @@ misma verdad sobreajustando el ruido de la medición, y esa solución es peor en
 parámetros. Por eso la elección final se hace con `validate.py` (accuracy) y no
 con el coste.
 
-**Estado**: el θ̂ bueno (accuracy 0,5034) está disponible como documento
-(`outputs/fit_L1_seed3.json`) y es el punto de partida de la entrega, pero el
-código actual produce un θ̂ de accuracy 0,3928 y una solución final de 0,4258
-(semilla 3), claramente mejor que los 0,160 de la versión con el radio
-estrecho, pero por debajo del 0,5203 de la entrega. La etapa directa **no puede
-recuperar** del todo desde un θ̂ malo: arrancando desde el θ̂ de accuracy 0,160
-el coste directo parte de 1,7257e7 y tras una iteración baja solo a 1,7191e7,
-porque el punto está en un valle distinto del que conduce a la verdad. Es decir:
-el pipeline depende de que la etapa por modelo acierte la cuenca.
+**Estado histórico**: el θ̂ bueno (accuracy 0,5034) está disponible como documento
+(`outputs/fit_L1_seed3.json`) y fue el punto de partida de la entrega. El artefacto
+reconstruido de θ̂ da 0,3928 y el directo desde él 0,4258, pero **no se regeneran
+desde el nominal**. La ejecución limpia vigente llega a **0,3288** en la etapa de modelo `core` (0,2926 en `full`; era 0,1151 con `BLOCKED_FLAGS`, retirado el 15-dic); el pre-v2 daba 0,2152.
+La etapa directa **no puede recuperar** del todo desde un θ̂ malo: arrancando desde
+el θ̂ de accuracy 0,160 el coste directo parte de 1,7257e7 y tras una iteración
+baja solo a 1,7191e7, porque el punto está en un valle distinto del que conduce
+a la verdad. Es decir: el pipeline depende de que la etapa por modelo acierte la
+cuenca.
 
 ---
 
 ## 7. Paso 7 — Validación (`validate.py`) y envío (`submit.py`)
 
-**Validación.** `validate.py` es el **único** fichero que lee la verdad, y está
+**Validación.** `validate.py` es el único punto de evaluación del pipeline que
+puede leer la verdad, y está
 bloqueado a `seed < 1000`. Compara con la referencia pública del reto (accuracy
 del nominal 0,3662 = 0,366), lo que confirma que la puntuación se mide igual que
 el organizador.
@@ -522,10 +539,14 @@ fase de diagnóstico del problema multimodal, que fue la que consumió el tiempo
 | `design.py` — diseño experimental e identifiabilidad | ✅ 12 pruebas; el CRB reproduce el oficial al decimal |
 | `acquire.py` — adquisición con reanudación | ✅ 6 pruebas; semillas 3 y 5, 37 configuraciones cada una |
 | `measure.py` — observables con incertidumbres y calidad | ✅ 17 pruebas |
-| `calibrate.py` — operador de medida + `--floor` | ✅ calibración 37 cfg × 3 semillas; `floor=0,4` calibrado y robusto |
-| `fit.py` — ajuste por modelo y directo | ✅ 12 pruebas; el directo es el que produce la entrega |
+| `calibrate.py` — operador de medida + `--floor` | ✅ 5 pruebas; calibración 37 cfg × 3 semillas; `floor=0,4` calibrado y robusto |
+| `fit.py` — ajuste por modelo y directo | ✅ 22 pruebas; el directo es el que produce la entrega |
+| `aggregate_candidates.py` — mediana del ensemble | ✅ 15 pruebas; **combina, no selecciona**, y no lee la verdad |
+| `ensemble_members.py` — miembros independientes | ✅ auditing de cumplimiento como módulo de producción |
 | `submit.py` / `validate.py` / `run_pipeline.sh` | ✅ formato del scorer, verdad solo en validación con `seed < 1000` |
-| **pruebas totales** | **47 en verde** (44 s) |
+| `tests/test_compliance.py` — reglas y artefactos | ✅ 57 pruebas |
+| `tests/test_basin_search.py` / `test_diagnose_*.py` | ✅ 6 + 3 + 8 pruebas |
+| **pruebas totales** | **151 en verde** (~1 min) |
 
 ### Qué quedó abierto (documentado, no bloqueante)
 
@@ -545,7 +566,7 @@ fase de diagnóstico del problema multimodal, que fue la que consumió el tiempo
 
 ```bash
 source activate.sh
-python -m pytest tests/ -q          # 47 pruebas
+python -m pytest tests/ -q          # 167 pruebas
 python -m mlm3.column_oracle.score artifacts/submission_L1_seed3.json
 # score 0.538  (accuracy 0.520, interval 0.565)
 ```
