@@ -1,161 +1,161 @@
 # automatic_alignment
 
-Solución del equipo **Tilcayos** para el reto oficial **Titan column, level 1: the projection system** (Challenge 2.4) de la *ML in Microscopy Hackathon 3*. Estima la geometría oculta de la columna de proyección de un TEM Titan 300 a partir de **37 imágenes** (de un presupuesto de 3000), usando un modelo físico de la columna y análisis de imagen. No hay caja negra.
+This is team **Tilcayos**' solution to the official challenge **Titan column, level 1: the projection system** (Challenge 2.4) of the *ML in Microscopy Hackathon 3*. It estimates the hidden geometry of the projection system of a Titan 300 TEM from **37 images**, out of a budget of 3000. It does this with a physical model of the column and image analysis, not a black box.
 
-> **Entrega final (17-dic-2026):** [`submissions/titan-l1/`](submissions/titan-l1/README.md) contiene el documento de 2 páginas, el vídeo de 2 minutos, la submission, el mapa de identificabilidad y los resultados en tres semillas.
+> **Final submission (17 Dec 2026):** [`submissions/titan-l1/`](submissions/titan-l1/README.md) contains the two-page document, the two-minute video, the submission file, the identifiability map and the results on three seeds.
 
-- Reto oficial: [`christophys/MLM3_Challenges/titan_column_L1`](https://github.com/christophys/MLM3_Challenges/tree/main/titan_column_L1) (copia local en [`challenge/README.md`](challenge/README.md))
-- Harness: [`mlm3.column_oracle`](https://github.com/christophys/MLM3_Challenges/tree/main/mlm3/column_oracle) · Modelo físico: EDMORE / `emtwin`
-- Nivel implementado: **L1**, 18 parámetros ocultos
+- Official challenge: [`christophys/MLM3_Challenges/titan_column_L1`](https://github.com/christophys/MLM3_Challenges/tree/main/titan_column_L1) (local copy in [`challenge/README.md`](challenge/README.md))
+- Harness: [`mlm3.column_oracle`](https://github.com/christophys/MLM3_Challenges/tree/main/mlm3/column_oracle) · Physical model: EDMORE / `emtwin`
+- Implemented level: **L1**, 18 hidden parameters
 
 ---
 
-## 1. El reto en 30 segundos
+## 1. The challenge in 30 seconds
 
-Están ocultas la posición, el semi-ancho del campo Glaser y la ganancia de cuatro lentes (difracción, intermedia, proyectoras 1 y 2), además de la posición, la ganancia y la rotación de bobina de dos deflectores de imagen. En total son 18 números. Solo se puede excitar cada elemento por separado y fotografiar una rejilla cruzada de 463 nm con la cámara BM-Ceta. Para cada parámetro hay que entregar `[valor, 1σ]` y un veredicto de identificabilidad (`well`, `coarse` o `not`).
+The hidden quantities are the position, Glaser field half-width and gain of four lenses (diffraction, intermediate, projector 1 and projector 2), plus the position, gain and coil rotation of two image deflectors: 18 numbers in total. Each element can only be excited on its own, and the only measurement is a photograph of a 463 nm cross grating on the BM-Ceta camera. For every parameter the submission gives `[value, 1σ]` and an identifiability verdict (`well`, `coarse` or `not`).
 
 ```text
-score = 0,6 · mean(accuracy) + 0,4 · mean(interval score)
+score = 0.6 · mean(accuracy) + 0.4 · mean(interval score)
 accuracy_j = max(0, 1 − |error_j| / σ_prior,j)
 ```
 
-Entregar el diseño nominal sin ajustar da un score de ≈0,4. El desempate favorece a quien use menos adquisiciones.
+Submitting the nominal design unchanged scores about 0.4. Ties are broken in favour of fewer acquisitions.
 
-![Imágenes reales de la rejilla con distintas excitaciones](docs/figures/imagenes.png)
+![Real grating images at different excitations](docs/figures/images.png)
 
-*Cada lente cambia la magnificación, el tamaño del disco iluminado y la rotación de la rejilla. Con la proyectora 2 a 1,10 el periodo de la rejilla baja a 2,9 px, cerca del límite de Nyquist (2 px). Esa imagen resulta ser la clave del problema (§4).*
+*Each lens changes the magnification, the size of the illuminated disc and the rotation of the grating. With projector 2 at 1.10 the grating period drops to 2.9 px, close to the Nyquist limit (2 px). That image turns out to be the key to the problem (§4).*
 
-## 2. Resultados
+## 2. Results
 
-Mismo protocolo congelado en las tres semillas de práctica. Los datos están en [`submissions/titan-l1/results.json`](submissions/titan-l1/results.json) y se regeneran con `research/deliverable_results.py`.
+The same frozen protocol was run on the three practice seeds. The data are in [`submissions/titan-l1/results.json`](submissions/titan-l1/results.json) and can be regenerated with `research/deliverable_results.py`.
 
-| Semilla de práctica | Nominal | Mediana de 4 ajustes | **Entregado (mediana + contracción)** | Accuracy |
+| Practice seed | Nominal | Median of 4 fits | **Submitted (median + shrinkage)** | Accuracy |
 |---|---:|---:|---:|---:|
-| 3 | 0,414 | 0,584 | **0,578** | 0,537 |
-| 777 | 0,470 | 0,294 | 0,429 | 0,361 |
-| 5 | 0,398 | 0,206 | 0,378 | 0,291 |
-| **Media** | 0,427 | 0,361 | **0,461** | 0,396 |
+| 3 | 0.414 | 0.584 | **0.578** | 0.537 |
+| 777 | 0.470 | 0.294 | 0.429 | 0.361 |
+| 5 | 0.398 | 0.206 | 0.378 | 0.291 |
+| **Mean** | 0.427 | 0.361 | **0.461** | 0.396 |
 
 ```text
 $ python -m mlm3.column_oracle.score submissions/titan-l1/submission_L1_seed3.json
 score 0.578  (accuracy 0.537, interval 0.639)
 ```
 
-![Score por semilla: nominal, mediana y mediana con contracción](docs/figures/resultados_semillas.png)
+![Score per seed: nominal, median and median with shrinkage](docs/figures/results_by_seed.png)
 
-**Lectura honesta:**
+**What the numbers do and do not show:**
 
-- La media queda +0,034 por encima del nominal, pero esa ganancia sale de la semilla 3. En las semillas 777 y 5 el protocolo queda **por debajo** del nominal. Con tres semillas la mejora **no es significativa**.
-- Sin la contracción hacia el prior, el método es **peor que no hacer nada** (0,361 frente a 0,427). La contracción no es un retoque: es lo que hace el método seguro.
-- El artefacto histórico de 0,538 ([`artifacts/submission_L1_seed3.json`](artifacts/submission_L1_seed3.json)) se conserva como regresión. El pipeline actual no lo regenera con una sola corrida, pero lo supera en la semilla 3.
+- The mean is 0.034 above the nominal, but that gain comes from seed 3. On seeds 777 and 5 the protocol scores **below** the nominal. With three seeds the improvement is **not significant**.
+- Without shrinkage towards the prior, the method is **worse than doing nothing** (0.361 vs 0.427). Shrinkage is not a cosmetic tweak: it is what makes the method safe.
+- The historical 0.538 artifact ([`artifacts/submission_L1_seed3.json`](artifacts/submission_L1_seed3.json)) is kept as a regression test. A single run of the current pipeline does not reproduce it, but the submitted pipeline beats it on seed 3.
 
-![Accuracy de cada miembro, de la mediana y de la mediana contraída](docs/figures/miembros_vs_mediana.png)
+![Accuracy of each member, of the median and of the shrunk median](docs/figures/members_vs_median.png)
 
-*En la semilla 3 la mediana supera a todos sus miembros: cada ajuste falla en parámetros distintos y la mediana se queda con la mayoría que acierta. En las semillas 777 y 5 los miembros son malos y se parecen entre sí, así que la mediana no puede corregirlos. Ahí la contracción hacia el nominal limita el daño, pero no lo evita del todo.*
+*On seed 3 the median beats every member: each fit fails on different parameters, and the median keeps the value most of them get right. On seeds 777 and 5 the members are poor and similar to each other, so the median cannot correct them. There, shrinkage towards the nominal limits the damage but does not remove it.*
 
-![Evolución de la accuracy en la semilla 3](docs/figures/evolucion_semilla3.png)
+![Accuracy progress on seed 3](docs/figures/seed3_progress.png)
 
-*Cómo se llegó al resultado en la semilla 3. Primero se retiró un filtro propio que borraba la única imagen de la proyectora 2. Después se usó el documento de observables del extractor de 12 variantes. Por último se combinaron cuatro ajustes con la mediana.*
+*How the seed-3 result was reached. First, we removed a filter of our own that deleted the only projector-2 image. Second, we switched to the observable document from the 12-variant extractor. Finally, we combined four fits with the median.*
 
-## 3. Cómo funciona
+## 3. How it works
 
 ```mermaid
 flowchart TD
-    A["Diseño: 37 configuraciones del organizador"] -->|"37 de 3000 adquisiciones, solo llamadas públicas"| B["Imágenes de la rejilla de 463 nm"]
-    B --> C1["Extractor rápido"]
-    B --> C2["Extractor ensemble de 12 variantes"]
-    C1 --> D["5 observables por imagen: centro del haz x/y, log M, radio del envolvente, rotación"]
+    A["Design: the organisers' 37 settings"] -->|"37 of 3000 acquisitions, public calls only"| B["Images of the 463 nm grating"]
+    B --> C1["Fast extractor"]
+    B --> C2["12-variant ensemble extractor"]
+    C1 --> D["5 observables per image: beam centre x/y, log M, envelope radius, rotation"]
     C2 --> D
-    S["Imágenes simuladas por el modelo público"] --> K["Calibración del sesgo del extractor"]
+    S["Images simulated by the public model"] --> K["Extractor-bias calibration"]
     D --> K
-    K -->|"objetivo = observado − simulado + modelo"| F
-    subgraph F["4 ajustes Gauss-Newton dentro de la caja del prior ±2,5σ"]
+    K -->|"target = observed − simulated + model"| F
+    subgraph F["4 Gauss-Newton fits inside the prior box ±2.5σ"]
         F1["ensemble · core"]
-        F2["ensemble · core · +2 iteraciones"]
-        F3["rápido · core"]
-        F4["rápido · full"]
+        F2["ensemble · core · +2 iterations"]
+        F3["fast · core"]
+        F4["fast · full"]
     end
-    F --> M["Mediana componente a componente"]
-    M --> R["Contracción hacia el nominal: RMS 0,8 σ_p"]
-    R --> O["Submission: valores, σ = 0,5 σ_p y mapa de identificabilidad"]
+    F --> M["Component-wise median"]
+    M --> R["Shrinkage towards the nominal: RMS 0.8 σ_p"]
+    R --> O["Submission: values, σ = 0.5 σ_p and identifiability map"]
 ```
 
-| Paso | Archivo | Por qué |
+| Step | File | Why |
 |---|---|---|
-| Diseño | `design.py` | Reproduce las 37 configuraciones del análisis Fisher oficial. Con los 12 observables ideales, los 18 parámetros salen `well` (CRB ≤ 2 % del prior). |
-| Adquisición | `acquire.py` | Reanudable. El manifiesto registra comandos, exposición, binning, HT, corriente y contador del servidor. Contra el servidor lee la semilla con `info()`. |
-| Observables | `measure.py` | Análisis puro de imagen; no importa el oráculo. Los flags de calidad (`near_nyquist`, …) se registran, pero **nunca borran datos** (ver §4). |
-| Calibración | `calibrate.py` | Pasa el mismo extractor por imágenes simuladas para que su sesgo se cancele en el objetivo. |
-| Miembros | `ensemble_members.py` | Cuatro ajustes que solo difieren en elecciones ciegas: extractor, 3 o 5 observables y presupuesto de iteraciones. |
-| Agregación | `aggregate_candidates.py` | Mediana componente a componente más la contracción hacia el prior. No lee la verdad. |
-| Entrega | `submit.py` | σ declarado = 0,5 σ_p constante y mapa de identificabilidad de [`submissions/titan-l1/identifiability_L1.json`](submissions/titan-l1/identifiability_L1.json). |
+| Design | `design.py` | Reproduces the 37 settings of the official Fisher analysis. With the 12 ideal observables, all 18 parameters are `well` (CRB ≤ 2 % of the prior). |
+| Acquisition | `acquire.py` | Resumable. The manifest records commands, exposure, binning, HT, current and the server counter. Against the server, it reads the seed from `info()`. |
+| Observables | `measure.py` | Pure image analysis; it does not import the oracle. Quality flags (`near_nyquist`, …) are recorded but **never delete data** (see §4). |
+| Calibration | `calibrate.py` | Runs the same extractor on simulated images so that its bias cancels in the fit target. |
+| Members | `ensemble_members.py` | Four fits that differ only in blind choices: extractor, 3 or 5 observables, and iteration budget. |
+| Aggregation | `aggregate_candidates.py` | Component-wise median plus shrinkage towards the prior. It never reads the truth. |
+| Submission | `submit.py` | Claimed σ = 0.5 σ_p (constant) and the identifiability map from [`submissions/titan-l1/identifiability_L1.json`](submissions/titan-l1/identifiability_L1.json). |
 
-## 4. Qué aprendimos
+## 4. What we learned
 
-Los detalles y las cifras de cada punto están en [`docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](docs/INFORME_ANALISIS_Y_HALLAZGOS.md).
+Details and figures for each point are in [`docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](docs/INFORME_ANALISIS_Y_HALLAZGOS.md) (in Spanish).
 
-1. **La información está en los datos; el ajuste aterriza en el sitio equivocado.** En nuestra estimación el posterior local es de 0,009 σ_p (mediana), pero los seis peores parámetros fallan por 1,5–2,2 σ_p. La verdad tiene menos coste que nuestra estimación (114 frente a 229), pero a lo largo del camino recto entre ambas el coste sube 54× (§3, §6.1, §6.11). Esto es compatible con multimodalidad o con un desajuste entre el modelo público y la columna oculta. No indica falta de información.
-2. **El 82 % de esa barrera es una sola entrada:** el `log M` de la imagen con `projector_lens_2 = 1.10`. Es la única configuración que excita fuertemente esa lente, y su periodo de rejilla es de 2,9 px (Nyquist: 2 px) (§6.10).
-3. **Dos bugs propios bloqueaban el solver.** Un filtro de flags (`BLOCKED_FLAGS`) borraba justo esa imagen: con él la accuracy era 0,12, sin él 0,33 (§5.5). Una guarda de máscara exigía igualdad exacta y congelaba el descenso precisamente en la región buena (§6.4).
-4. **Combinar funciona mejor que seleccionar.** El coste no predice la accuracy (Spearman −0,107 sobre 128 muestras del prior). Aun así, la mediana de ajustes que fallan en parámetros distintos supera a cada uno de ellos (§6.13–6.14).
-5. **El par de extractores coherente es el peor.** Con el mismo extractor en los datos reales y en los simulados se obtiene el menor coste y la peor accuracy (0,19 frente a 0,41) (§6.15).
-6. **El ajuste por modelo sobre-dispara.** En la semilla 777 la estimación se aleja 1,67 σ_p (RMS) del nominal, cuando la verdad está a 0,96 σ_p. La contracción hacia el prior lo corrige sin usar la verdad (§6.17–6.18).
+1. **The information is in the data; the fit lands in the wrong place.** At our estimate the local posterior is 0.009 σ_p (median), yet the six worst parameters are off by 1.5–2.2 σ_p. The truth has a lower cost than our estimate (114 vs 229), but along the straight path between them the cost rises 54× (§3, §6.1, §6.11). This is consistent with multimodality or with a mismatch between the public model and the hidden column. It does not point to missing information.
+2. **82 % of that barrier is a single entry:** the `log M` of the image with `projector_lens_2 = 1.10`. It is the only setting that strongly excites that lens, and its grating period is 2.9 px (Nyquist: 2 px) (§6.10).
+3. **Two bugs of our own were blocking the solver.** A flag filter (`BLOCKED_FLAGS`) deleted exactly that image: accuracy was 0.12 with it and 0.33 without it (§5.5). A mask guard required exact equality and froze the descent precisely in the good region (§6.4).
+4. **Combining works better than selecting.** The cost does not predict accuracy (Spearman −0.107 over 128 prior samples). Even so, the median of fits that fail on different parameters beats each of them (§6.13–6.14).
+5. **The coherent extractor pair is the worst.** Using the same extractor on real and simulated data gives the lowest cost and the worst accuracy (0.19 vs 0.41) (§6.15).
+6. **The model fit overshoots.** On seed 777 the estimate moves 1.67 σ_p (RMS) away from the nominal, while the truth is only 0.96 σ_p away. Shrinkage towards the prior corrects this without using the truth (§6.17–6.18).
 
-![Perfil del coste entre la estimación y la verdad](docs/figures/barrera.png)
+![Cost profile between the estimate and the truth](docs/figures/barrier.png)
 
-*Puntos 1 y 2. Coste de datos a lo largo de la recta que va de la mejor estimación a la verdad oculta (semilla 3). La verdad está en el suelo de ruido, pero en medio el coste sube 54×. Casi toda esa subida es una sola entrada: la magnificación de la imagen con la proyectora 2 a 1,10. Se ve en esta recta; no demuestra por sí sola que existan cuencas separadas.*
+*Points 1 and 2. Data cost along the straight line from the best estimate to the hidden truth (seed 3). The truth sits at the noise floor, but in between the cost rises 54×. Almost all of that rise is one entry: the magnification of the image with projector 2 at 1.10. This is measured along this line only; on its own it does not prove that there are separate basins.*
 
-![Coste frente a accuracy en 128 muestras del prior](docs/figures/coste_vs_accuracy.png)
+![Cost vs accuracy over 128 prior samples](docs/figures/cost_vs_accuracy.png)
 
-*Punto 4. Sobre 128 puntos muestreados del prior, el coste del objetivo no ordena la accuracy: el mejor punto por coste tiene accuracy 0,34 y el mejor por accuracy (0,46) cuesta diez veces más. Por eso el protocolo combina candidatos en vez de elegir el de menor coste.*
+*Point 4. Over 128 points sampled from the prior, the cost does not rank accuracy. The best point by cost has accuracy 0.34, and the best point by accuracy (0.46) costs ten times more. This is why the protocol combines candidates instead of picking the lowest-cost one.*
 
-![Curva de la contracción hacia el prior](docs/figures/contraccion.png)
+![Shrinkage curve](docs/figures/shrinkage.png)
 
-*Punto 6. Score total en función del objetivo de la contracción, con los miembros de producción. Las cruces son el resultado sin contracción y las líneas punteadas, el nominal de cada semilla. Con estos miembros la media es casi plana entre 0,4 y 0,8 (0,462–0,468). El valor 0,8 se congeló antes con otro conjunto de miembros, y no se reajusta sobre estas semillas porque el leave-one-seed-out mostró que afinarlo generaliza peor. Contraer más (0,4–0,5) habría ayudado a las semillas 777 y 5 y perjudicado a la 3: es justo el tipo de decisión que no se puede tomar mirando la verdad.*
+*Point 6. Total score as a function of the shrinkage target, using the production members. The crosses are the result without shrinkage; the dotted lines are each seed's nominal. With these members the mean is almost flat between 0.4 and 0.8 (0.462–0.468). The value 0.8 was frozen earlier with a different member set. It is not re-tuned on these seeds, because leave-one-seed-out showed that tuning it generalises worse. Shrinking more (0.4–0.5) would have helped seeds 777 and 5 and hurt seed 3: exactly the kind of decision that cannot be made by looking at the truth.*
 
-### Identificabilidad
+### Identifiability
 
-Los veredictos salen del Fisher de **nuestro** diseño y **nuestras** medidas: 37 configuraciones × 5 observables, con el ruido oficial. Las 12 magnitudes de lentes son `well`. La posición y la ganancia de los dos deflectores son `coarse`, porque un deflector desplaza el haz según *ganancia × brazo de palanca hasta la cámara*: si solo se mide el centro del haz, ambas magnitudes son casi degeneradas. Con los 12 observables ideales del organizador, el mismo diseño da los 18 `well`.
+The verdicts come from the Fisher information of **our** design and **our** measurements: 37 settings × 5 observables, with the official noise. The 12 lens parameters are `well`. Position and gain of both deflectors are `coarse`, because a deflector shifts the beam by *gain × lever arm to the camera*: when only the beam centre is measured, the two are nearly degenerate. With the organisers' 12 ideal observables, the same design gives all 18 as `well`.
 
-![Identificabilidad: CRB relativo al prior por parámetro](docs/figures/identificabilidad.png)
+![Identifiability: CRB relative to the prior per parameter](docs/figures/identifiability.png)
 
-### Probado y descartado
+### Tried and rejected
 
-Cada regla tuvo que pasar una comprobación previa en las tres semillas (§6.16–6.21):
+Every rule had to pass a pre-declared check on the three seeds (§6.16–6.21):
 
-| Idea | Resultado |
+| Idea | Outcome |
 |---|---|
-| σ a partir de la dispersión entre miembros | Descartada: no correlaciona con el error (r = −0,08) |
-| σ según la distancia al nominal | Descartada: mejora 1 de 3 semillas |
-| Recortar residuos a 3σ en un ajuste directo | Mejor estimador individual en la semilla 3 (0,50), pero mejora 1 de 3 semillas → no entra |
-| Quitar el modo común de los residuos | Peor que sin él (accuracy 0,40 frente a 0,44 en la semilla 3); se para en el primer paso |
-| Afinar el objetivo de la contracción por semilla | Generaliza peor (leave-one-seed-out 0,453 frente a 0,473–0,481 con cualquier valor fijo) |
-| Búsqueda aleatoria desde el prior | 128 muestras, ninguna por debajo del coste del artefacto archivado |
+| σ from the spread between members | Rejected: does not correlate with the error (r = −0.08) |
+| σ from the distance to the nominal | Rejected: improves 1 of 3 seeds |
+| Clipping residuals at 3σ in a direct fit | Best single estimator on seed 3 (0.50), but improves only 1 of 3 seeds → not submitted |
+| Removing the common mode of the residuals | Worse than without it (accuracy 0.40 vs 0.44 on seed 3); stops at the first step |
+| Tuning the shrinkage target per seed | Generalises worse (leave-one-seed-out 0.453 vs 0.473–0.481 for any fixed value) |
+| Random search from the prior | 128 samples, none below the cost of the archived artifact |
 
-### Limitaciones y siguiente paso
+### Limitations and next step
 
-<img src="docs/figures/errores_por_parametro.png" alt="Error por parámetro y semilla" width="430" align="right">
+<img src="docs/figures/errors_by_parameter.png" alt="Error per parameter and seed" width="430" align="right">
 
-- Solo hay tres semillas de práctica y la varianza entre semillas es alta.
-- Los errores se concentran en la cadena acoplada de lentes de imagen (ganancia de la intermedia, semi-ancho de la proyectora 1, ganancia de la proyectora 2) y en la posición de los deflectores (figura).
-- El σ declarado es constante y se queda corto en los peores parámetros. Todavía no depende del mapa de identificabilidad.
-- **Siguiente paso físico**, con llamadas permitidas y unas decenas más de adquisiciones:
-  - escaleras de excitación de cada lente, para que `projector_lens_2` no dependa de una sola imagen cerca de Nyquist;
-  - binning 1 y menor magnificación en esa configuración, para recuperar el segundo armónico;
-  - pasos de los deflectores sin muestra en 2–3 estados distintos de las lentes, para separar posición y ganancia.
+- There are only three practice seeds, and the variance between seeds is high.
+- The errors concentrate in the coupled image-lens chain (intermediate gain, projector-1 half-width, projector-2 gain) and in the deflector positions (figure).
+- The claimed σ is constant and too small for the worst parameters. It does not yet depend on the identifiability map.
+- **Next physical step**, with allowed calls and a few dozen more acquisitions:
+  - excitation ladders for each lens, so that `projector_lens_2` does not depend on a single near-Nyquist image;
+  - binning 1 and lower magnification in that setting, to recover the second grating harmonic;
+  - deflector steps with the specimen out, in 2–3 different lens states, to separate position from gain.
 
 <br clear="right">
 
-## 5. Instalación
+## 5. Installation
 
-Requisitos: Python 3.12, [`uv`](https://docs.astral.sh/uv/) y Git.
+Requirements: Python 3.12, [`uv`](https://docs.astral.sh/uv/) and Git.
 
 ```bash
-./scripts/setup.sh        # clona MLM3_Challenges y EDMORE fijados por commit, crea .venv y ejecuta check_env.py
+./scripts/setup.sh        # clones MLM3_Challenges and EDMORE at pinned commits, creates .venv, runs check_env.py
 source activate.sh
 ```
 
-Si se prefiere hacerlo a mano:
+To do it by hand:
 
 ```bash
 uv venv --python 3.12 .venv
@@ -164,121 +164,121 @@ source activate.sh
 python check_env.py
 ```
 
-Las dependencias se buscan como repositorios hermanos (`../MLM3_Challenges`, `../EDMORE`) o en las rutas de las variables `MLM3_CHALLENGES` y `EDMORE`. `activate.sh` fija `OPENBLAS_NUM_THREADS=1`: sin eso, cada worker abre decenas de hilos y la máquina se satura.
+The dependencies are looked up as sibling repositories (`../MLM3_Challenges`, `../EDMORE`) or at the paths in the `MLM3_CHALLENGES` and `EDMORE` environment variables. `activate.sh` sets `OPENBLAS_NUM_THREADS=1`; without it, each worker opens dozens of threads and the machine is overloaded.
 
-## 6. Ejecución
+## 6. Running
 
-### Pipeline local de práctica
+### Local practice pipeline
 
 ```bash
 source activate.sh
-./run_pipeline.sh L1 3           # ≈3 h por semilla con 12 workers; escribe outputs/submission_L1_seed3.json
+./run_pipeline.sh L1 3           # ≈3 h per seed with 12 workers; writes outputs/submission_L1_seed3.json
 python -m mlm3.column_oracle.score outputs/submission_L1_seed3.json
 ```
 
-Variables de ajuste: `FIT_WORKERS`, `FIT_ITERATIONS`, `FIT_MEMBERS`, `FIT_FLOOR` (σ, por defecto 0,5), `FIT_SHRINK` (por defecto 0,8) y `TEAM`. Los valores por defecto son los de la entrega y están congelados.
+Tuning variables: `FIT_WORKERS`, `FIT_ITERATIONS`, `FIT_MEMBERS`, `FIT_FLOOR` (σ, default 0.5), `FIT_SHRINK` (default 0.8) and `TEAM`. The defaults are those of the submission and are frozen.
 
-### Servidor oficial de evaluación
+### Official evaluation server
 
 ```bash
-# terminal 1, desde MLM3_Challenges
-export EDMORE=/ruta/a/EDMORE
+# terminal 1, from MLM3_Challenges
+export EDMORE=/path/to/EDMORE
 python -m mlm3.column_oracle.server --level L1 --seed 3 --port 8790
 
-# terminal 2, aquí
+# terminal 2, here
 source activate.sh
 ./run_pipeline.sh L1 3 server
 ```
 
-El backend `server` usa únicamente `mlm3.column_oracle.client.ColumnClient`, el mismo camino que en la evaluación. La semilla se lee del servidor, no del argumento.
+The `server` backend only uses `mlm3.column_oracle.client.ColumnClient`, the same path as in the evaluation. The seed is read from the server, not from the argument.
 
-### Adquisición reanudable
+### Resumable acquisition
 
 ```bash
 python acquire.py --plan outputs/design_L1_rich.json --output outputs/run_L1_seed3 --backend local --seed 3
 ```
 
-Una corrida interrumpida se reanuda sin volver a adquirir. Si no adquiere nada, el manifiesto queda byte a byte igual. Si cambia el plan, hay que usar `--overwrite`.
+An interrupted run resumes without acquiring the same images again. If nothing is acquired, the manifest stays byte-for-byte identical. If the plan changes, use `--overwrite`.
 
-### Material de entrega
+### Submission material
 
 ```bash
-python research/deliverable_results.py --json submissions/titan-l1/results.json   # tabla de 3 semillas (lee truth, solo práctica)
-python research/make_readme_figures.py                                            # figuras de este README (docs/figures/)
-python submissions/titan-l1/make_figures.py                                       # figuras (necesita outputs/run_L1_seed3)
-python submissions/titan-l1/video/build_video.py                                  # vídeo (necesita red para la voz TTS)
+python research/deliverable_results.py --json submissions/titan-l1/results.json   # 3-seed table (reads truth, practice seeds only)
+python research/make_readme_figures.py                                            # figures in this README (docs/figures/)
+python submissions/titan-l1/make_figures.py                                       # document figures (needs outputs/run_L1_seed3)
+python submissions/titan-l1/video/build_video.py                                  # video (needs network for the TTS voice)
 ```
 
-## 7. Pruebas y cumplimiento
+## 7. Tests and compliance
 
 ```bash
 source activate.sh
-python -m pytest tests -q        # 167 pruebas, ≈45 s en una máquina sin carga
+python -m pytest tests -q        # 167 tests, ≈45 s on an idle machine
 ```
 
-- **El pipeline de producción nunca llama a `truth()`.** Solo `validate.py` y `research/` la consultan, y únicamente en semillas de práctica (`< 1000`), para puntuar fuera de línea.
-- `tests/test_compliance.py` audita de forma estática y dinámica que el código de producción solo use la API que implementa `ColumnClient`, que respete el presupuesto y que la entrega tenga el esquema oficial.
-- El extractor de imagen es análisis puro y no importa el oráculo.
-- Los artefactos registran SHA-256 de código, plan, manifiesto y observables. Hay tests que fallan si un artefacto queda desfasado respecto al código.
-- Auditoría completa: [`docs/AUDITORIA_REGLAS.md`](docs/AUDITORIA_REGLAS.md). §4.8 explica por qué combinar candidatos no es seleccionar con la verdad.
+- **The production pipeline never calls `truth()`.** Only `validate.py` and `research/` use it, and only on practice seeds (`< 1000`), to score offline.
+- `tests/test_compliance.py` audits, statically and dynamically, that production code uses only the API implemented by `ColumnClient`, that it stays within the budget and that the submission follows the official schema.
+- The image extractor is pure analysis and does not import the oracle.
+- Artifacts record the SHA-256 of the code, plan, manifest and observables. Some tests fail if an artifact falls out of date with the code.
+- Full audit: [`docs/AUDITORIA_REGLAS.md`](docs/AUDITORIA_REGLAS.md) (in Spanish). §4.8 explains why combining candidates is not the same as selecting them with the truth.
 
-## 8. Estructura
+## 8. Repository layout
 
 ```text
 automatic_alignment/
-├── design.py · acquire.py · measure.py · calibrate.py · fit.py   # cadena de producción
-├── ensemble_members.py      # miembros independientes del ensemble
-├── aggregate_candidates.py  # mediana + contracción al prior (sin verdad)
-├── submit.py                # JSON de entrega (σ y mapa de identificabilidad)
-├── diagnose_observables.py  # Fisher de los conjuntos de 3, 5 y 12 observables
-├── validate.py              # puntuación fuera de línea, solo semillas de práctica
-├── check_env.py             # verificación del entorno y de los commits fijados
-├── run_pipeline.sh          # pipeline completo (7 pasos)
-├── submissions/titan-l1/    # entrega final: PDF, vídeo, submission, resultados, figuras
-├── research/                # diagnósticos fuera de producción (pueden leer truth en práctica)
-├── tests/                   # unitarias, integración y cumplimiento
-├── artifacts/               # resultados y diagnósticos versionados con procedencia
-├── reference/               # análisis Fisher oficiales L1–L3
-├── scripts/                 # setup, demo e informe HTML
-├── challenge/README.md      # enunciado oficial
-└── docs/                    # informe, auditoría, estrategia y bitácora
+├── design.py · acquire.py · measure.py · calibrate.py · fit.py   # production chain
+├── ensemble_members.py      # independent ensemble members
+├── aggregate_candidates.py  # median + shrinkage towards the prior (no truth)
+├── submit.py                # submission JSON (σ and identifiability map)
+├── diagnose_observables.py  # Fisher information of the 3-, 5- and 12-observable sets
+├── validate.py              # offline scoring, practice seeds only
+├── check_env.py             # checks the environment and the pinned commits
+├── run_pipeline.sh          # full pipeline (7 steps)
+├── submissions/titan-l1/    # final submission: PDF, video, submission file, results, figures
+├── research/                # diagnostics outside production (may read truth on practice seeds)
+├── tests/                   # unit, integration and compliance tests
+├── artifacts/               # versioned results and diagnostics with provenance
+├── reference/               # official Fisher analyses for L1–L3
+├── scripts/                 # setup, demo and HTML report
+├── challenge/README.md      # official challenge statement
+└── docs/                    # report, audit, strategy, log and README figures
 ```
 
-Las imágenes brutas (≈300 MB) no se versionan: se regeneran con `run_pipeline.sh` o `acquire.py`.
+Raw images (≈300 MB) are not versioned; regenerate them with `run_pipeline.sh` or `acquire.py`.
 
-## 9. Documentación
+## 9. Documentation
 
-| Documento | Contenido |
+| Document | Content |
 |---|---|
-| [`submissions/titan-l1/README.md`](submissions/titan-l1/README.md) | Entrega final (en inglés) |
-| [`docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](docs/INFORME_ANALISIS_Y_HALLAZGOS.md) | Informe consolidado: diagnósticos, hallazgos, decisiones y validación en tres semillas |
-| [`docs/AUDITORIA_REGLAS.md`](docs/AUDITORIA_REGLAS.md) | Cumplimiento de las reglas, incidencias y garantías |
-| [`docs/ANALISIS_ESTRATEGIA_GANADORA.md`](docs/ANALISIS_ESTRATEGIA_GANADORA.md) | Estrategia con prioridades, puertas y criterios de abandono |
-| [`docs/INFORME.md`](docs/INFORME.md) | Bitácora histórica |
-| [`docs/SOLUTION_GUIDE.md`](docs/SOLUTION_GUIDE.md) | Manual de la implementación original de EDMORE |
-| [`docs/DEMO.md`](docs/DEMO.md) | Guion de la demo interna (16-dic; algunas cifras son anteriores a la entrega) |
+| [`submissions/titan-l1/README.md`](submissions/titan-l1/README.md) | Final submission |
+| [`docs/INFORME_ANALISIS_Y_HALLAZGOS.md`](docs/INFORME_ANALISIS_Y_HALLAZGOS.md) | Consolidated report: diagnostics, findings, decisions and three-seed validation (Spanish) |
+| [`docs/AUDITORIA_REGLAS.md`](docs/AUDITORIA_REGLAS.md) | Rule compliance, issues found and guarantees (Spanish) |
+| [`docs/ANALISIS_ESTRATEGIA_GANADORA.md`](docs/ANALISIS_ESTRATEGIA_GANADORA.md) | Strategy with priorities, gates and abandonment criteria (Spanish) |
+| [`docs/INFORME.md`](docs/INFORME.md) | Historical log (Spanish) |
+| [`docs/SOLUTION_GUIDE.md`](docs/SOLUTION_GUIDE.md) | Manual of the original EDMORE implementation |
+| [`docs/DEMO.md`](docs/DEMO.md) | Internal demo script (16 Dec; some figures predate the submission; Spanish) |
 
 <details>
-<summary>Historial de resultados en la semilla 3 (contexto, no vigente)</summary>
+<summary>History of results on seed 3 (context, not current)</summary>
 
-| Resultado | Accuracy | Interval | Total | Nota |
+| Result | Accuracy | Interval | Total | Note |
 |---|---:|---:|---:|---|
-| Pipeline entregado (4 miembros + contracción) | 0,5367 | 0,6393 | **0,5777** | vigente |
-| Mediana de 4 miembros armados a mano | 0,5302 | 0,6278 | 0,5692 | validación del protocolo |
-| Artefacto archivado | 0,5203 | 0,565 | 0,538 | no regenerable con una sola corrida |
-| Ajuste directo con recorte a 3σ | 0,4991 | 0,5799 | 0,5314 | mejor individual; mejora 1 de 3 semillas |
-| Modelo con documento `ensemble_12` | 0,4098 | 0,5633 | 0,4712 | mejor miembro |
-| Modelo `core` sin `BLOCKED_FLAGS` | 0,3288 | — | — | tras corregir el filtro |
-| Modelo con `BLOCKED_FLAGS` (v4) | 0,1151 | 0,1781 | 0,1403 | bug, retirado el 15-dic |
-| Nominal | 0,3662 | 0,4697 | 0,4076 | referencia (suelo de σ 0,4) |
+| Submitted pipeline (4 members + shrinkage) | 0.5367 | 0.6393 | **0.5777** | current |
+| Median of 4 hand-picked members | 0.5302 | 0.6278 | 0.5692 | protocol validation |
+| Archived artifact | 0.5203 | 0.565 | 0.538 | not reproducible with a single run |
+| Direct fit with 3σ clipping | 0.4991 | 0.5799 | 0.5314 | best single estimator; improves 1 of 3 seeds |
+| Model fit with the `ensemble_12` document | 0.4098 | 0.5633 | 0.4712 | best member |
+| `core` model fit without `BLOCKED_FLAGS` | 0.3288 | — | — | after fixing the filter |
+| Model fit with `BLOCKED_FLAGS` (v4) | 0.1151 | 0.1781 | 0.1403 | bug, removed on 15 Dec |
+| Nominal | 0.3662 | 0.4697 | 0.4076 | reference (σ floor 0.4) |
 
 </details>
 
-## 10. Dependencias, licencia y atribución
+## 10. Dependencies, licence and attribution
 
-El código se publica bajo [Apache License 2.0](LICENSE). Dependencias externas:
+The code is released under the [Apache License 2.0](LICENSE). External dependencies:
 
-- [`christophys/MLM3_Challenges`](https://github.com/christophys/MLM3_Challenges): harness, oráculo y scorer.
-- [`ben-mengz/EDMORE`](https://github.com/ben-mengz/EDMORE): `emtwin` y TEM twin, Apache-2.0.
+- [`christophys/MLM3_Challenges`](https://github.com/christophys/MLM3_Challenges): harness, oracle and scorer.
+- [`ben-mengz/EDMORE`](https://github.com/ben-mengz/EDMORE): `emtwin` and the TEM twin, Apache-2.0.
 
-`scripts/setup.sh` fija `MLM3_Challenges` en `7043f1dde98d5efa0c4d75bc4a541c51acc56750` y EDMORE en `82263a15a1d7be477c970e7fa24680b154ec2aea`. El checkout local de los experimentos tenía EDMORE en `6559860a193bcef9bdbfcf98dce2b82838ca4afa`. `check_env.py` informa de ambos estados y los verifica.
+`scripts/setup.sh` pins `MLM3_Challenges` at `7043f1dde98d5efa0c4d75bc4a541c51acc56750` and EDMORE at `82263a15a1d7be477c970e7fa24680b154ec2aea`. The local EDMORE checkout used in the experiments was at `6559860a193bcef9bdbfcf98dce2b82838ca4afa`. `check_env.py` reports and verifies both states.
