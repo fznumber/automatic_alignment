@@ -56,6 +56,12 @@ def test_spearman_is_one_for_identical_and_zero_for_reversed_ranks():
 @pytest.mark.skipif(not ARTIFACT.exists(), reason="basin search not run yet")
 def test_basin_search_artifact_matches_its_sources():
     document = json.loads(ARTIFACT.read_text())
+    # The run and the observables live in outputs/, which is not versioned:
+    # provenance can only be checked on the machine that produced them.
+    run_inputs = (ROOT / document["run"] / "manifest.json",
+                  ROOT / document["observables_document"]["path"])
+    if not all(path.exists() for path in run_inputs):
+        pytest.skip("local run inputs (outputs/) not available")
     for name, expected in document["source_sha256"].items():
         actual = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
         assert actual == expected, name
