@@ -57,6 +57,14 @@ exceed the local CRB by one to two orders of magnitude. This points to multimoda
 and/or mismatch between the public model and the hidden column, not to missing
 information (see the document, Sec. 3 and 5).
 
+## Scope
+
+This submission covers **level L1 only**. Levels L2 (33 parameters) and L3 (52 parameters,
+with hysteresis) were not attempted. The L1 protocol still beats the nominal design on only
+one of three seeds, and a validated L2/L3 run would need several times more compute per
+fit. The main [`README`](../../README.md#scope-l1-only-l2-and-l3-not-attempted) lists what
+is missing and how the code would be extended.
+
 ## Reproduce
 
 ```bash

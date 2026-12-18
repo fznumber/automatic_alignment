@@ -6,7 +6,7 @@ This is team **Tilcayos**' solution to the official challenge **Titan column, le
 
 - Official challenge: [`christophys/MLM3_Challenges/titan_column_L1`](https://github.com/christophys/MLM3_Challenges/tree/main/titan_column_L1) (local copy in [`challenge/README.md`](challenge/README.md))
 - Harness: [`mlm3.column_oracle`](https://github.com/christophys/MLM3_Challenges/tree/main/mlm3/column_oracle) · Physical model: EDMORE / `emtwin`
-- Implemented level: **L1**, 18 hidden parameters
+- Implemented level: **L1**, 18 hidden parameters. Levels L2 and L3 were not attempted (see [Scope](#scope-l1-only-l2-and-l3-not-attempted)).
 
 ### Team Tilcayos
 
@@ -156,6 +156,32 @@ Every rule had to pass a pre-declared check on the three seeds (§6.16–6.21):
   - deflector steps with the specimen out, in 2–3 different lens states, to separate position from gain.
 
 <br clear="right">
+
+### Scope: L1 only, L2 and L3 not attempted
+
+Challenge 2.4 has three levels. We only solved and validated **L1**:
+
+| Level | Hidden parameters | Default design | Organisers' identifiability (ideal observables) | Our status |
+|---|---:|---:|---|---|
+| **L1** projection system | 18 | 37 settings | 18 well | **Solved and validated on 3 practice seeds** |
+| L2 + objective, C3, mini-condenser, beam deflectors | 33 | 69 settings | 31 well, 2 coarse (beam-deflector positions) | Not run |
+| L3 whole column + C1, C2, C2 aperture, gun deflector, lens hysteresis | 52 | 87 settings | 37 well, 10 coarse, 5 not | Not run |
+
+Why we stopped at L1:
+
+- **L1 is not solved yet.** The protocol beats the nominal design only on one of three seeds (§2). Adding parameters on top of a fit that already lands in wrong basins would most likely make the problem harder, not easier.
+- **Compute.** Each fit iteration needs one Jacobian probe per parameter on every setting. Relative to L1 that is about (33/18)·(69/37) ≈ 3.4× more work per iteration for L2 and (52/18)·(87/37) ≈ 6.8× for L3. One L1 member takes 35–50 min, so a single L2 member would take roughly 2–3 h and an L3 member 4–6 h. These are estimates; nothing was measured.
+- **Missing pieces.** The code accepts the level in several places: `design.py` builds the L2/L3 plans, including the hysteresis pairs of L3, and `fit.py` builds the public model for the level in the manifest. It has never been run on L2/L3, though. Several things are still missing:
+  - `diagnose_observables.py` only supports L1, so there is no identifiability map with our observables for L2/L3; the pipeline falls back to the organisers' Fisher verdicts there;
+  - the fit has no explicit treatment of lens hysteresis, so it tracks no excitation history (needed for L3);
+  - nothing has been checked on practice seeds.
+
+What extending it would take, in order:
+
+1. Run the existing pipeline on L2 with practice seeds 3, 777 and 5, and check that the observables still extract cleanly when condenser and objective settings change.
+2. Extend `diagnose_observables.py` to L2/L3 and produce honest identifiability maps.
+3. Apply the same pre-declared multi-seed gates used for L1.
+4. Only then move to L3, adding hysteresis to the fit with the controlled excitation histories that `design.py --hysteresis-pairs` already plans.
 
 ## 5. Installation
 

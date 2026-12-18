@@ -165,10 +165,17 @@ python aggregate_candidates.py "${MEMBER_FILES[@]}" \
     --shrink-target "${FIT_SHRINK:-0.8}"
 
 echo "== 7/7 envío"
+# El mapa de identificabilidad con nuestros observables solo existe para L1;
+# en L2/L3 submit.py usa los veredictos Fisher del diseño del organizador.
+IDENT_ARGS=()
+IDENT_MAP="submissions/titan-l1/identifiability_${LEVEL}.json"
+if [ -f "${IDENT_MAP}" ]; then
+    IDENT_ARGS=(--identifiability "${IDENT_MAP}")
+fi
 python submit.py "${OUT}/fit_median_${LEVEL}_seed${SEED}.json" \
     --out "${OUT}/submission_${LEVEL}_seed${SEED}.json" --floor "${FIT_FLOOR:-0.5}" \
     --team "${TEAM:-Tilcayos}" \
-    --identifiability "submissions/titan-l1/identifiability_${LEVEL}.json"
+    ${IDENT_ARGS[@]+"${IDENT_ARGS[@]}"}
 
 echo
 echo "Listo: ${OUT}/submission_${LEVEL}_seed${SEED}.json"
